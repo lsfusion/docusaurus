@@ -20,7 +20,9 @@ EXPAND CONTAINER formName.componentSelector
 
 The first form creates an action that is used to expand specific elements of the object tree on a form. These elements can be determined using the `OBJECTS` block. If this block is not specified, the expansion operation will be applied either to the current element of the tree or to the top-level elements of the specified [object group](../paradigm/Form_structure.md#objects), depending on the type of operation.
 
-The form with the `CONTAINER` keyword creates an action that expands a container of the form in whose context the action is executing, revealing its contents.
+The form with the `CONTAINER` keyword creates an action that expands a container of the form in whose context the action is executing, revealing its contents. A customized copy of the form expands its own copy of the container.
+
+If the form in whose context the action is executing does not have the object group or the container, or there is no form in the context, the action has no effect.
 
 ### Parameters
 
