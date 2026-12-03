@@ -69,6 +69,7 @@ An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action is another entry poi
 | `form.changeObject(group, row)`, `form.changeOrders(table, …)`, … | what the members do, to what another container or the platform draws, named by strings — [across containers](#across-containers) | as the member |
 | `form.activate()` / `form.close()` | make the form the current one, close it — [the form, its tabs and containers](#form-tabs) | — / `Promise` |
 | `form.activateTab(tab)` / `form.collapseContainer(container)` / `form.expandContainer(container)` | select a tab, collapse or expand a container — [the form, its tabs and containers](#form-tabs) | `Promise` |
+| `form.state([filter])` | what the form has now, as data — [the form's state](#state) | an object |
 
 ### Server calls {#calling-the-server}
 
@@ -202,11 +203,11 @@ A call made in a [batch](#batch) goes with it; one that asks the server is refus
 | `changeManual(group, on)` / `update(group)` / `changeListView(group, name)` | `<group>.manual.change(on)` / `.update()` / `.listView.change(name)` | a list group's SID |
 | `export(table)` | `<table>.export()` | a list group's SID, or a tree's name |
 | `changeProperty(property[, row][, value])` | the [classic `changeProperty`](Render_functions.md#controller-methods), its arguments read the same way: the value set, or the change event run, on the current object or on the row given | `'<group>.<property>'`, a property of the empty group by its name |
-| `getValues(property, value[, {row, mode, count}])` | `<group>.<property>.getValues(value[, options])`, the [suggestion list](#looking-up-values) — a `Promise`; the row a data row or its `objects` handle, none for the current object, and none for a property of the empty group, which has no rows; a property the form hides is asked all the same, as `changeProperty` changes it | the same |
+| `getValues(property, value[, {row, mode, count}])` | `<group>.<property>.getValues(value[, options])`, the [suggestion list](#looking-up-values) — a `Promise`; the row a data row, its `objects` handle or its key, none for the current object, and none for a property of the empty group, which has no rows; a property the form hides is asked all the same, as `changeProperty` changes it | the same |
 
 `changeFilter` is refused if the design removes the property's `FILTER` component or a container holding it. `changeFilters` can still state a condition on that property.
 
-A row is named by what a view has of it: a data row, or its `objects` handle — of a row of its own data, or of a lookup's result (`getValues` in the `objects` mode). A key names a row only in the view that draws the rows, through its member, so the form's controller takes none.
+A row is named by what a view has of it: a data row, or its `objects` handle — of a row of its own data, or of a lookup's result (`getValues` in the `objects` mode) —, or by its key, as the [form's state](#state) gives it, which names the row of that key among the rows the form has of the group, whoever draws them; a key that names none of them is refused. In `changeProperty(property, x)` a key alone is the row of an action and the value of a property: name the row of a property's value before the value, `changeProperty(property, row, value)`. Given three arguments, `changeProperty` takes the second for the row whatever the third is — none runs the change event in that row.
 
 A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`.
 
@@ -264,7 +265,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 ```
 
 - `value` — the typed query to match against, a string.
-- `row` — an optional row that scopes the lookup to that row: the member of a list property takes a data row, a raw handle or the row's key; the form's controller a data row or its `objects` handle of the named group, not a key. Omit it for the current object; a property of the empty group takes none. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
+- `row` — an optional row that scopes the lookup to that row: the member of a list property takes a data row, a raw handle or the row's key; the form's controller a data row, its `objects` handle or its key, of the named group. Omit it for the current object; a property of the empty group takes none. The form's controller asks for a property the form hides too, as `changeProperty` changes it, where a member refuses while its property is hidden.
 - `mode` — one of:
 
   | `mode` | result | `item.objects` |
@@ -282,6 +283,80 @@ A query that is not a string, an option the call does not know, or one whose val
 The server looks a form's values up one lookup at a time: one it is still running when a later one comes is cancelled, its `Promise` rejected with an `Error` whose `cancelled` is `true`. An answer can still come after a later lookup's, so a view that looks values up as the user types checks that an answer is for the query it shows.
 
 Pass `item.objects` from an `'objects'` result straight back as a row, to act on the picked object: to the group's `.change`, to make it the current object, or as the `row` of a list property's `.change(value, row)` or `.exec(row)`. It is never a value: a handle passed as an FK value silently sets it to `NULL` (see [Value formats](#value-formats)), and an FK is set by the object's id.
+
+### The form's state {#state}
+
+`form.state([filter])` reads what the form has now — its groups, their rows and properties, its sortings and filters — as plain data, whoever draws the form: React views, the platform, or both. It is what a [React view](React_projection.md) is given of the parts it draws, for the whole form and as JSON: a script, or an AI agent of the browser, reads it instead of the page, and acts through the form's controller by the same names. The form's tabs and containers are not in it: [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs) take them by the names the page shows.
+
+```js
+controller.form.state();
+// {
+//   name: 'Sales.invoice', label: '', window: 'System.forms', caption: 'Invoice', current: true,
+//   properties: { total: { value: 120, readOnly: true, caption: 'Total', type: 'number', askConfirm: false } },
+//   groups: {
+//     l: {
+//       properties: { name: { caption: 'Item', type: 'string', askConfirm: false, noSort: false }, ... },
+//       current: { key: 17, current: true, cells: { name: { value: 'Milk', readOnly: true }, ... } },
+//       rowCount: 3,
+//       rows: [{ key: 17, current: true, cells: { ... } }, { key: 18, cells: { ... } }, ...],
+//       orders: [],
+//       filters: [{ property: 'quantity', compare: '>', value: 1, negation: false, or: false }],
+//       ...
+//     }
+//   },
+//   trees: {}
+// }
+```
+
+| Field | What it holds |
+| --- | --- |
+| `name`, `label`, `window` | The form's address, as a call of the page's tool names a form: its name, the label it was opened with — `''` for none —, and the `FORMS` window it is docked into, where it is |
+| `caption` | Its caption |
+| `current`, `blocked` | Whether it is the form the user is in — none under a modal popup —, and whether a docked modal form opened from it masks it, which `close` is refused by; each there only when it is so |
+| `properties` | The properties of the empty group, by name: each its `value` and its attributes |
+| `filterGroups` | The filter groups of the form level — of filters on no object —, as a group's |
+| `groups` | Each object group, by its name |
+| `trees` | Each tree, by its name: `groups`, the names of its groups, top down, and the tree's `orders`, `filters`, `filterProperties`, `filtersManual` and `filtersPending` |
+
+A group has:
+
+| Field | What it holds |
+| --- | --- |
+| `properties` | Its properties, by name, in the form's order: of a property shown in its rows, the attributes of the column and the property's own `readOnly` or `disabled`, which a cell has where its `READONLYIF` says nothing; of a panel property, its `value` for the current object and its attributes |
+| `rows` | Its rows, in the order the form shows them, each `{key, cells}`: `key`, which a method takes as the row; `cells`, a cell of each property shown in the rows — its `value` and the attributes of the cell —; the row's own `background`, `foreground` and `selected`. A row of a tree also has `parent`, `{group, key}` of the row it hangs under, `null` at the top, and `hasChildren` and `expanded` |
+| `current` | The current row, the object a row is, wherever it is among the rows; `null` while there is none. The current row has `current: true` |
+| `rowCount` | How many rows the client has — not how many the filters leave, which [`getCount`](#across-containers) asks the server |
+| `orders`, `filters` | Its sortings and its user filters, as `changeOrders` and `changeFilters` take them back; a group of a tree has none, the tree has them |
+| `filterProperties` | What a condition can be on, as a React view is given it ([properties a condition can be on](React_filters_and_toolbar.md#filter-properties)): each property's `property`, `caption`, the `type` of a condition's value, `compares` and `defaultCompare`; a group of a tree has none, the tree has them |
+| `filtersManual`, `filtersPending` | Whether the conditions wait for `applyFilters` — the manual apply mode —, and whether any does; a group of a tree has none, the tree has them |
+| `filter` | The `FILTER` of each of its properties that has one, by the property's name, which `changeFilter` takes: as a React view is given it ([property filters](React_filters_and_toolbar.md#property-filters)) — `active`, whether it has a condition, its `compare`, `negation` and `or`, kept with none too, its `value`, `null` with none, the property's `caption` and the `type` of the condition's value |
+| `filterGroups` | Each filter group, by its name: `value`, the index of the filter selected, `null` for none; `filters`, their captions; `canClear` |
+| `manual`, `listView`, `listViews` | Whether its update is manual, the view its rows are shown as and the views they can be shown as — none where a React view draws the rows; a group of a tree has none of them |
+| `tree` | Of a group of a tree, the tree's name, which `changeOrders`, `changeFilters` and the tree's own methods take |
+
+A group in `PANEL` view has only `properties` and `filterGroups`.
+
+The attributes are those of a React view's [entries](React_projection.md#option-list), each there only while it has a value, and there is no `loading`: the `Promise` of a call is settled once its answer is in, and the state read then has it. The entry of an action also says `action: true`, and has no `value`: a `changeProperty` with none runs it. `changeType` is the kind of the value a change of the property takes, as `changeProperty` reads it, where it is not `type`: of a property shown by one value and changed by another — the name of an object, changed by its id —, or of an action that asks for a value. A [selection](React_projection.md#select) has none: its change takes one of its options, as its value shows them. `hidden` says the form hides the property by its `SHOWIF`, which takes its `value` away; in the platform's grid a column the user hid in the grid's settings is `hidden` too. A property in a tab that is not selected, or in a collapsed container, is not hidden, but the server does not read it: its `value` is the last one read, and one that changed meanwhile is `null` ([hidden components](../paradigm/Form_design.md#hidden)).
+
+A value is in the format the form's controller takes back ([value formats](#value-formats)): as a React view is given it, but a date as its ISO string, and a time or a date and time with its seconds and milliseconds, in the time zone the form shows it in, and a `ZDATETIME` as its moment in UTC (`'2026-11-15T07:30:15.250Z'`) — as the server writes them in integration. A file is the link to download it — `true` of a file the platform draws, which is all the client has of it —, and an image its address. `type` names the kind of a value given as a string of a format of its own — `date`, `time`, `datetime`, `zdatetime`, `interval`, `color` ([value formats](#value-formats)) —, so a value can be written into an empty cell too.
+
+Each call builds a new object, which does not change as the form does. A read changes nothing and asks the server nothing: a closed form refuses it, a [batch](#batch) does not — in one it shows what the calls before it changed.
+
+The filter narrows the state, which is the same otherwise:
+
+- `groups` — the names of the groups it includes; without it, every group;
+- `offset`, `count` — the window of their rows: `count` rows from `offset`; `count: 0` gives none, and `current` all the same.
+
+```js
+controller.form.state({ count: 0 });                              // every group, no rows: what the screen shows
+controller.form.state({ groups: ['l'], offset: 50, count: 50 });  // the second page of the rows of l
+```
+
+A field the filter does not know, a group the form does not have and a window that is not a whole number are refused.
+
+What the state gives a call takes back as it is, but for three things it refuses as it refuses them anyway: a sorting on a property a user may not sort by (`noSort`), a condition on a file property with its value — the link is not the file —, and a pick of a selection drawn in the rows of a table the platform draws, whose options only the table's own cells have.
+
+What the form's controller cannot name is not in the state: a property with no name of its own in its group — one drawn twice under one name, one with `NOEXTID` — and a property grouped in columns. A sorting or a condition on such a property is not in `orders` or `filters` either, so `changeOrders` given the array back drops such a sorting, and `changeFilters` such a condition on a property drawn twice under one name.
 
 ### Batch {#batch}
 
@@ -363,12 +438,12 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 
 | value | how it is passed |
 | --- | --- |
-| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`) for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
+| a primitive | directly: a number for numeric types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s as its moment, with an offset of at most 18 hours (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a boolean, `null` to clear |
 | an interval, a `COLOR` | in the same string format [received by the view](React_projection.md#values): `<from>.<to>` with the bounds in milliseconds, `#rrggbb`. A value of any other shape is refused |
 | `JSON` | a JS object or array, serialized as JSON |
 | an object (FK value) | the target object's id — `row.key` of its row (for a single-object group it already is its numeric id), or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |
 
-A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone and must use the input format of its class, as in the table. Any other string is refused, and so is a day its month does not have.
+A value received by a view can be passed back to a member's `change` or as a condition's `value` without conversion, except for a file: a download link is not the file. A date or time string has no time zone, but a `ZDATETIME`'s offset, and must use a format of its class, as in the table. Any other string is refused, and so is a day its month does not have.
 
 :::info
 Passing a handle (`otherRow.objects`) as an FK value silently sets it to `NULL`, with no error. A handle is only for the row argument of a member's call and for `<group>.change`. To set an FK, pass the target object's id.
@@ -413,11 +488,15 @@ A single key the view needs regardless of the editing state — a shortcut of it
 
 An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action placed in [`NAVIGATOR`](NAVIGATOR_statement.md) receives a controller as well, but a navigator one: there is no form, so it has none of the form methods above.
 
-It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `options` for the first three — which run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. And it has `activate`:
+It has the four server calls — `exec`, `eval`, `evalAction`, `change`, and `options` for the first three — which run in the navigator's own session, a new one per call that is not applied automatically, so a standalone `change` made here is not kept. An action or script can apply its changes with `APPLY`. Each returns a `Promise`. And it has `activate` and `state`:
 
 - `activate(canonicalName[, event])` — does what clicking that navigator element does: selects the folder, or runs the action, opening its form the same optimistic way. `canonicalName` is the element's [canonical name](IDs.md). `event` is the event of the click, React's own or the browser's, and can be omitted when activating from code that has none.
+- `state()` — what the navigator has open and shows, as plain data, as [a form's state](#state) is:
+  - `forms` — every open form: its `name`, `label`, `window`, `caption`, `current` and `blocked`, as a form's state gives them. A form that has not arrived yet has the `caption` the request that opened it carried, its `name` where it opens in a `FORMS` window, and `loading: true`: it has no session to call yet;
+  - `windows` — each navigator window that is given elements, by its name, as a [React view of the window](React_windows.md#navigator-window) is given them: `root`, the names of the elements at its top, and `byName`, each element by its name, which `activate` takes. In the mobile layout, where the navigator is a menu of all its elements, there are none;
+  - `menu` — in the mobile layout only, the menu's elements, in the same shape: every element under the navigator's root, `root` its top ones. A folder opens in place there, so `activate` takes none.
 
-The React components of a [navigator window](React_windows.md#navigator-window), the [forms window](React_windows.md#forms-window), the [log window](React_windows.md#log-window) and the [window layout](React_windows.md#window-layout) get all five methods directly on `props.controller`. The forms window and the log also keep their own window operations.
+The React components of a [navigator window](React_windows.md#navigator-window), the [forms window](React_windows.md#forms-window), the [log window](React_windows.md#log-window) and the [window layout](React_windows.md#window-layout) get all six methods directly on `props.controller`. The forms window and the log also keep their own window operations.
 
 Activating an element that does not exist, one hidden by a `SHOWIF` — its own or that of a folder above it —, or a folder in the mobile layout, where the navigator is a menu of all its elements, throws. `activate` returns nothing and reports no completion, just as a click does not.
 
