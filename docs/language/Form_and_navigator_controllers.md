@@ -33,13 +33,13 @@ Optional arguments are bracketed.
 | [React view](React_views.md) | `DESIGN c { custom = 'Name'; }` | a component taking `props` (`data`, `controller`) | `props.controller` |
 | [React component in CUSTOM](React_component_views.md#form-custom) | `OBJECTS g = Cls CUSTOM 'Name'` or `PROPERTIES p CUSTOM 'Name'` | a component registered with the kind `reactView`, taking `props` (`data`, `controller`) | `props.controller.form` |
 | [Navigator window](React_windows.md#navigator-window) | `EXTEND WINDOW System.toolbar CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller) |
-| [Forms window](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller)'s methods plus `select`, `close`, `closeAll`, `setEditMode`, `toggleFullScreen` |
+| [Forms window](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller)'s methods plus `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen` |
 | [Log window](React_windows.md#log-window) | `EXTEND WINDOW System.log CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller)'s methods plus `togglePin` |
 | [Window layout](React_windows.md#window-layout) | `NAVIGATOR CUSTOM 'Name';` | a component taking `props` (`data`, `controller`) | `props.controller` — the [navigator controller](#navigator-controller) |
 | [Classic CUSTOM object group](Render_functions.md#object-group) | `OBJECTS g = Cls CUSTOM 'name'` | `render` / `update` callbacks | `controller.form` |
 | [Classic CUSTOM property cell](Render_functions.md#property) | `PROPERTIES p CUSTOM 'name'` | `render` / `update` callbacks | `controller.form` |
 
-In a form's React view, requests through controller members or `controller.form` return `Promise`s. The window operations `select`, `close`, `closeAll`, `setEditMode`, `toggleFullScreen`, `togglePin` and `activate` return nothing.
+In a form's React view, requests through controller members or `controller.form` return `Promise`s. The window operations `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen`, `togglePin` and `activate` return nothing.
 
 A **React view** renders an entire custom container, so the `controller` in its `props` is that container's own controller — its [members](React_view_controller.md#members) are called on it directly, and the form's controller is its `form`, `props.controller.form`.
 
@@ -67,6 +67,8 @@ An [`INTERNAL CLIENT`](INTERNAL_CLIENT_functions.md) action is another entry poi
 | `form.stopEditing(element)` | declare that they are not — only if `element` is the declared one | — |
 | `form.isEditing(element)` | whether that declaration stands | `boolean` |
 | `form.changeObject(group, row)`, `form.changeOrders(table, …)`, … | what the members do, to what another container or the platform draws, named by strings — [across containers](#across-containers) | as the member |
+| `form.activate()` / `form.close()` | make the form the current one, close it — [the form, its tabs and containers](#form-tabs) | — / `Promise` |
+| `form.activateTab(tab)` / `form.collapseContainer(container)` / `form.expandContainer(container)` | select a tab, collapse or expand a container — [the form, its tabs and containers](#form-tabs) | `Promise` |
 
 ### Server calls {#calling-the-server}
 
@@ -218,6 +220,36 @@ controller.form.changeFilterGroup('stock', 0);
 controller.form.changeObject('i', found.objects);   // a row found by a lookup
 ```
 
+### The form, its tabs and containers {#form-tabs}
+
+What the user does with the form itself, and with the tabs and the collapsible containers the platform draws, a view does through the form's controller: no view's data has them, so no member stands for them. Each call does what the user's click does:
+
+| method | does what this click does | named by |
+| --- | --- | --- |
+| `activate()` | on the form's tab: the form becomes the current one | — |
+| `close()` | on the close button of the form's tab | — |
+| `activateTab(tab)` | on the tab's header: the tab is selected, [`ACTIVE TAB`](ACTIVE_operator.md) changes, the form's [`ON TAB`](Event_block.md) runs, and the tab's data is read | the tab's name in the design, as the page shows it in the `lsfusion-tab` attribute of the header |
+| `collapseContainer(container)` / `expandContainer(container)` | on the container's caption: the container is collapsed or expanded, and the form's [`ON COLLAPSE` or `ON EXPAND`](Event_block.md) runs | the container's name in the design, as the page shows it in the `lsfusion-container` attribute |
+
+`activate` and `close` act on a form docked into a [forms window](React_windows.md#forms-window), and throw for any other form — a floating one, a popup, a form in a container of another. `activate` throws if the form has not become the current one: its window is not shown, a form opened from it blocks it, or a modal window is open. `close` commits an edit under way in the form first, and throws for a form blocked by a form opened from it. Closing is a request: a form with unsaved changes asks the user first, and stays open if the answer is no. `activate` returns nothing. `close` returns a `Promise`, resolved when the server has answered the close or, if the user answers no, at the answer.
+
+`activateTab` selects only a tab shown in its tabbed container, and throws for a tab hidden by `SHOWIF`. It selects the tab in that container only: a tab inside another tab that is not selected is selected there and shown once the outer tab is selected, by a call of its own. `collapseContainer` and `expandContainer` take a container whose caption collapses it, and throw for any other.
+
+Their `Promise` is resolved when the server has answered the request the call sent. When nothing changes — the tab is already selected, the container is already collapsed or expanded —, nothing is sent, and outside a batch the `Promise` is resolved at once, whatever earlier request is still under way.
+
+A tab or a container a React view draws or places has no tab and no collapse of the platform's: the view shows it or not, so these methods throw for it, as [`ACTIVATE TAB`, `COLLAPSE CONTAINER` and `EXPAND CONTAINER`](React_form_behavior.md#hidden-view) are an error there. A view that has to be told which of its tabs to show reads that from a property of the form.
+
+`activateTab`, `collapseContainer` and `expandContainer` go with a [batch](#batch-request). `activate` and `close` are [refused in it](#batch-calls).
+
+```js
+await controller.form.activateTab('linesTab');   // the tab's data is read once this resolves
+controller.form.expandContainer('stock');
+controller.form.batch(() => {                     // one request, the tab selected first
+    controller.form.activateTab('paymentsTab');
+    controller.form.changeProperty('paid', true);   // a property on that tab
+});
+```
+
 ### Value lookup {#looking-up-values}
 
 `getValues` asks the server for a capped suggestion list for a property — a suggestion list, not a full `SELECT DISTINCT` — and returns the `Promise` of the answer, `{ data: [ { displayString, rawString, objects }, ... ] }`.
@@ -260,6 +292,7 @@ Only the requests wait: when `fn` returns, the members' changes and action runs 
 - property values;
 - a group's current object and its selected rows and columns, its sortings, its user filters and view filters, its update mode and the view its rows are shown as, the filters selected in its filter groups;
 - a tree's nodes;
+- a tab selected, a container collapsed or expanded — by the form's controller's [`activateTab`, `collapseContainer` and `expandContainer`](#form-tabs);
 - an action run with `exec()` — it runs as part of that request, which, like a property change, does not hold up the user.
 
 The server makes them in the order the calls were made, whatever their kind, and answers once, reading the form again once for all of them.
@@ -276,7 +309,8 @@ A batch includes changes only. Inside `fn`, these are refused:
 
 - `getValues` and a server call of the form's controller (`form.exec`, `form.eval`, `form.evalAction`, `form.change`), their promise rejected;
 - a toolbar's calls that ask the server — `getCount`, `getSum`, `getStatistics`, `export` — a tree's too — and a group's `copy` and `paste`, their `Promise` rejected with the reason;
-- the form's controller's methods that stand for them.
+- the form's controller's methods that stand for them;
+- the form's controller's [`activate` and `close`](#form-tabs), which throw.
 
 Make them before the batch or after it.
 
@@ -303,9 +337,10 @@ When a change fails, the property values the batch changed are shown as they wer
 The rest of what the batch changed stays as the batch showed it, whether the server made it or not:
 
 - a group's current object, its current column and selected columns, its sortings, user filters and view filters, its update mode and the view its rows are shown as, the filters selected in its filter groups;
-- the nodes of a tree it opened or closed.
+- the nodes of a tree it opened or closed;
+- the tab it selected, the containers it collapsed or expanded.
 
-The server sends these only when it changes them itself, so after a failure set them again where it matters — the user filters as another list than the batch's, the update mode and the view by way of another one: what the batch set is taken for what was sent, and is not sent again.
+The server sends these only when it changes them itself, so after a failure set them again where it matters — the user filters as another list than the batch's, the update mode, the view and a tab by way of another one, a container by way of the opposite state: what the batch set is taken for what was sent, and is not sent again.
 
 #### The batch's `Promise` {#batch-promise}
 

@@ -33,13 +33,13 @@ title: 'Контроллеры формы и навигатора'
 | [React-представление](React_views.md) | `DESIGN c { custom = 'Name'; }` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` |
 | [Компонент React в CUSTOM](React_component_views.md#form-custom) | `OBJECTS g = Cls CUSTOM 'Name'` или `PROPERTIES p CUSTOM 'Name'` | компонент, зарегистрированный с видом `reactView`, принимающий `props` (`data`, `controller`) | `props.controller.form` |
 | [Окно навигатора](React_windows.md#navigator-window) | `EXTEND WINDOW System.toolbar CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — [контроллер навигатора](#navigator-controller) |
-| [Окно форм](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — методы [контроллера навигатора](#navigator-controller) и `select`, `close`, `closeAll`, `setEditMode`, `toggleFullScreen` |
+| [Окно форм](React_windows.md#forms-window) | `EXTEND WINDOW System.forms CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — методы [контроллера навигатора](#navigator-controller) и `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen` |
 | [Окно сообщений](React_windows.md#log-window) | `EXTEND WINDOW System.log CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — методы [контроллера навигатора](#navigator-controller) и `togglePin` |
 | [Расположение окон](React_windows.md#window-layout) | `NAVIGATOR CUSTOM 'Name';` | компонент, принимающий `props` (`data`, `controller`) | `props.controller` — [контроллер навигатора](#navigator-controller) |
 | [Классическая CUSTOM группа объектов](Render_functions.md#object-group) | `OBJECTS g = Cls CUSTOM 'name'` | колбэки `render` / `update` | `controller.form` |
 | [Классическая CUSTOM ячейка свойства](Render_functions.md#property) | `PROPERTIES p CUSTOM 'name'` | колбэки `render` / `update` | `controller.form` |
 
-В React-представлении формы запросы через члены контроллера или `controller.form` возвращают `Promise`. Операции окон `select`, `close`, `closeAll`, `setEditMode`, `toggleFullScreen`, `togglePin` и `activate` ничего не возвращают.
+В React-представлении формы запросы через члены контроллера или `controller.form` возвращают `Promise`. Операции окон `activateForm`, `closeForm`, `closeAllForms`, `setEditMode`, `toggleFullScreen`, `togglePin` и `activate` ничего не возвращают.
 
 **React-представление** отрисовывает целый пользовательский контейнер, поэтому `controller` в его `props` — это собственный контроллер этого контейнера: его [члены](React_view_controller.md#members) вызываются прямо на нём, а контроллер формы — его `form`, `props.controller.form`.
 
@@ -67,6 +67,8 @@ await controller.form.change('customerOrder', orderId, customerId);
 | `form.stopEditing(element)` | объявляет, что больше не редактирует — только если объявлен именно `element` | — |
 | `form.isEditing(element)` | стоит ли это объявление | `boolean` |
 | `form.changeObject(group, row)`, `form.changeOrders(table, …)`, … | то же, что члены, с тем, что рисует другой контейнер или платформа, по именам-строкам — [между контейнерами](#across-containers) | как у члена |
+| `form.activate()` / `form.close()` | делает форму текущей, закрывает её — [форма, её вкладки и контейнеры](#form-tabs) | — / `Promise` |
+| `form.activateTab(tab)` / `form.collapseContainer(container)` / `form.expandContainer(container)` | выбирает вкладку, сворачивает или разворачивает контейнер — [форма, её вкладки и контейнеры](#form-tabs) | `Promise` |
 
 ### Вызовы сервера {#calling-the-server}
 
@@ -218,6 +220,36 @@ controller.form.changeFilterGroup('stock', 0);
 controller.form.changeObject('i', found.objects);   // строка, найденная запросом
 ```
 
+### Форма, её вкладки и контейнеры {#form-tabs}
+
+То, что пользователь делает с самой формой, а также с вкладками и сворачиваемыми контейнерами, которые рисует платформа, представление делает через контроллер формы: в данных представления их нет, поэтому и членов для них нет. Каждый вызов делает то же, что щелчок пользователя:
+
+| метод | делает то же, что щелчок | как называется цель |
+| --- | --- | --- |
+| `activate()` | по вкладке формы: форма становится текущей | — |
+| `close()` | по кнопке закрытия на вкладке формы | — |
+| `activateTab(tab)` | по заголовку вкладки: вкладка выбирается, меняется [`ACTIVE TAB`](ACTIVE_operator.md), выполняется [`ON TAB`](Event_block.md) формы, читаются данные вкладки | имя вкладки в дизайне — его страница показывает в атрибуте `lsfusion-tab` заголовка |
+| `collapseContainer(container)` / `expandContainer(container)` | по заголовку контейнера: контейнер сворачивается или разворачивается, выполняется [`ON COLLAPSE` или `ON EXPAND`](Event_block.md) формы | имя контейнера в дизайне — его страница показывает в атрибуте `lsfusion-container` |
+
+`activate` и `close` работают с формой, открытой в [окне форм](React_windows.md#forms-window), а для любой другой формы — плавающей, всплывающей, формы в контейнере другой формы — выбрасывают ошибку. `activate` выбрасывает ошибку, если форма не стала текущей: её окно не показано, её блокирует открытая из неё форма или открыто модальное окно. `close` сначала завершает начатое в форме редактирование, а для формы, которую блокирует открытая из неё форма, выбрасывает ошибку. Закрытие — это запрос: форма с несохранёнными изменениями сначала спрашивает пользователя и остаётся открытой, если он ответил «нет». `activate` ничего не возвращает. `close` возвращает `Promise`, который выполняется, когда сервер ответил на закрытие, а если пользователь ответил «нет» — сразу после ответа.
+
+`activateTab` выбирает только вкладку, показанную в её контейнере с вкладками, а для вкладки, скрытой `SHOWIF`, выбрасывает ошибку. Вкладка выбирается только в этом контейнере: вкладка внутри другой, невыбранной вкладки выбирается в нём и показывается, когда отдельным вызовом выбрана внешняя. `collapseContainer` и `expandContainer` принимают контейнер, заголовок которого его сворачивает, а для любого другого выбрасывают ошибку.
+
+Их `Promise` выполняется, когда сервер ответил на запрос, отправленный вызовом. Если ничего не меняется — вкладка уже выбрана, контейнер уже свёрнут или развёрнут, — ничего не отправляется, и вне пакета `Promise` выполняется сразу, даже если более ранний запрос ещё не завершён.
+
+У вкладки или контейнера, которые рисует или размещает React-представление, нет ни вкладки, ни сворачивания платформы: показывает их или нет само представление, поэтому для них эти методы выбрасывают ошибку — так же, как [`ACTIVATE TAB`, `COLLAPSE CONTAINER` и `EXPAND CONTAINER`](React_form_behavior.md#hidden-view) там — ошибка. Представление, которому нужно сообщать, какую из его вкладок показать, читает это из свойства формы.
+
+`activateTab`, `collapseContainer` и `expandContainer` уходят с [пакетом](#batch-request). `activate` и `close` в нём [отклоняются](#batch-calls).
+
+```js
+await controller.form.activateTab('linesTab');   // после выполнения данные вкладки прочитаны
+controller.form.expandContainer('stock');
+controller.form.batch(() => {                     // один запрос, вкладка выбирается первой
+    controller.form.activateTab('paymentsTab');
+    controller.form.changeProperty('paid', true);   // свойство на этой вкладке
+});
+```
+
 ### Запрос значений {#looking-up-values}
 
 `getValues` запрашивает у сервера ограниченный список подсказок для свойства — список подсказок, а не полный `SELECT DISTINCT` — и возвращает `Promise` ответа, `{ data: [ { displayString, rawString, objects }, ... ] }`.
@@ -260,6 +292,7 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 - значения свойств;
 - текущий объект группы и её выделенные строки и колонки, её сортировки, её пользовательские фильтры и фильтры представления, её режим обновления и вид, в котором показаны её строки, фильтры, выбранные в её группах фильтров;
 - узлы дерева;
+- выбранная вкладка, свёрнутый или развёрнутый контейнер — через [`activateTab`, `collapseContainer` и `expandContainer`](#form-tabs) контроллера формы;
 - действие, запущенное через `exec()`, — оно выполняется в этом же запросе, который, как изменение свойства, не задерживает пользователя.
 
 Сервер делает их в порядке вызовов и отвечает один раз, перечитывая форму один раз за все.
@@ -276,7 +309,8 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 
 - `getValues` и серверный вызов контроллера формы (`form.exec`, `form.eval`, `form.evalAction`, `form.change`) — их Promise отвергается;
 - вызовы тулбара, которые обращаются к серверу: `getCount`, `getSum`, `getStatistics`, `export` (и у дерева), а также `copy` и `paste` группы — их `Promise` отвергается с причиной отказа;
-- методы контроллера формы, которые за ними стоят.
+- методы контроллера формы, которые за ними стоят;
+- [`activate` и `close`](#form-tabs) контроллера формы, которые выбрасывают ошибку.
 
 Делайте их до пакета или после.
 
@@ -303,9 +337,10 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count}]);   
 Остальное, что изменил пакет, остаётся таким, каким его показал пакет, сделал это сервер или нет:
 
 - текущий объект группы, её текущая колонка и выделенные колонки, её сортировки, пользовательские фильтры и фильтры представления, её режим обновления и вид, в котором показаны её строки, фильтры, выбранные в её группах фильтров;
-- узлы дерева, которые он открыл или закрыл.
+- узлы дерева, которые он открыл или закрыл;
+- вкладка, которую он выбрал, контейнеры, которые он свернул или развернул.
 
-Сервер присылает их, только когда меняет их сам, поэтому после падения задайте их заново там, где это важно, — пользовательские фильтры другим списком, чем у пакета, режим обновления и вид — через другой: заданное пакетом считается уже отправленным и заново не отправляется.
+Сервер присылает их, только когда меняет их сам, поэтому после падения задайте их заново там, где это важно, — пользовательские фильтры другим списком, чем у пакета, режим обновления и вид — через другой, вкладку — через другую, контейнер — через противоположное состояние: заданное пакетом считается уже отправленным и заново не отправляется.
 
 #### `Promise` пакета {#batch-promise}
 

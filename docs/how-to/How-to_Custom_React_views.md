@@ -331,6 +331,13 @@ export function Steps({data, controller}) {
 }
 ```
 
+The platform draws the header of the tab `lines` and the caption of `details`, so the view can also click them through the form's controller's [`activateTab` and `collapseContainer`](../language/Form_and_navigator_controllers.md#form-tabs), with no actions:
+
+```jsx
+<button onClick={() => controller.form.activateTab('lines')}>Lines</button>
+<button onClick={() => controller.form.collapseContainer('details')}>Hide details</button>
+```
+
 ### A menu of your own {#app-menu}
 
 We need to draw the navigator's menu with a component of our own and keep the platform's button for some of the elements. The solution uses a [navigator window](../language/React_windows.md#navigator-window), [the standard button](../language/React_windows.md#standard-button) and the navigator controller's [`activate`](../language/Form_and_navigator_controllers.md#navigator-controller).
@@ -406,8 +413,8 @@ export function FormsBoard({ data, controller }) {
         <div className="board-bar">{data.open.map(name => {
             const e = data.byName[name];
             return <span key={name} className={e.selected ? 'on' : ''}>
-                <a onClick={() => controller.select(name)}><Caption value={e.caption || '...'}/></a>
-                {!e.blocked && <a onClick={() => controller.close(name)}>x</a>}
+                <a onClick={() => controller.activateForm(name)}><Caption value={e.caption || '...'}/></a>
+                {!e.blocked && <a onClick={() => controller.closeForm(name)}>x</a>}
             </span>;
         })}</div>
         {current && <Platform key={current} name={current} className="board-current"/>}
