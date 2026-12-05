@@ -170,7 +170,7 @@ To access design components, you can use their names or address property compone
 |`horizontal`|Container is horizontal|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`tabbed`|Container is tabbed; ignored on a container a React component draws, which lays out what it draws itself|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`childrenAlignment`|Alignment of child components inside a container. Acceptable values: `START`, `CENTER`, `END`|Alignment type|`START`|`CENTER`|
-|`alignCaptions`|Aligns child property captions into a shared column so their values line up|Logical literal|depends on the container|`TRUE`<br/>`FALSE`|
+|`alignCaptions`|Aligns child property captions into a shared column so their values line up. Ignored in a container with a custom view (`custom`)|Logical literal|depends on the container|`TRUE`<br/>`FALSE`|
 |`grid`|Lays children out as a grid (using `lines` as the number of tracks and each child's `span`) instead of a plain linear flow|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`wrap`|Allows children to wrap onto several lines when they do not fit in one. The default is `TRUE` if the container is horizontal or has several lines (both characteristics account for the `reversed` option), otherwise `FALSE`|Logical literal|depends on the container|`TRUE`<br/>`FALSE`|
 |`resizeOverflow`|Allows the container to grow beyond the available space when its content overflows (acts as a maximum size)|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
@@ -206,7 +206,7 @@ To access design components, you can use their names or address property compone
 |`changeMouse`|The mouse action that will trigger the property change event. A value supplied by a property follows the same rule as `changeKey`.|Expression (string value)|`NULL`|`'DBLCLK'`|
 |`showChangeMouse`|Specifying that the property caption will include that name of the mouse action that will trigger the change event|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`focusable`|Specifying that the property (action) component or a table column can get focus|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
-|`inline`|Renders the property or action inline within its container's flow rather than as a separate layout box. Ignored in a container that gives each child a cell or a tab of its own — laid out in several `lines` (or as a `grid`), with captions aligned (`alignCaptions`), `tabbed` — and for a property with groups-in-columns|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
+|`inline`|Renders the property inline within its container's flow rather than as a separate layout box. Ignored in a container that gives each child a cell or a tab of its own — laid out in several `lines` (or as a `grid`), with captions aligned (`alignCaptions`), `tabbed` — and for an action or a property with groups-in-columns|Extended Logical literal|`NULL`|`TRUE`<br/>`FALSE`|
 |`panelColumnVertical`|In a panel, stacks the property's column-group columns vertically instead of horizontally|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`class`|[CSS classes](CSS_view_styles.md#classes) of the property|Expression (string value)|`NULL`|`some-class-one some-class-two`|
 |`footerClass`|[CSS classes](CSS_view_styles.md#classes) of the property footer|Expression (string value)|`NULL`|`some-footer-class`|
