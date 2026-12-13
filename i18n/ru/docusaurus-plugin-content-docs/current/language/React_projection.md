@@ -66,13 +66,14 @@ title: 'Проекция формы'
 | `current` | Является ли строка текущей в своей группе (`true` или `false`) |
 | `<integrationSID>` | Каждое списочное свойство — объект `{ value, ...атрибуты ячейки }` по интеграционному SID этого свойства; значение читается как `.value` |
 | `objects` | Непрозрачный дескриптор строки, по которому контроллер адресует строку |
+| `objectValues` | Значения объектов строки по их именам — у объекта пользовательского класса его id —: то, что серверный вызов принимает параметром объекта, а FK — значением ([Идентификация строки](Form_and_navigator_controllers.md#row-identity-contract)) |
 | `background`, `foreground`, `selected` | Собственные [опции отображения](#display-options) строки: её цвета фона и текста и признак выделения |
 
 #### Узел без строк {#node-without-rows}
 
 Там, где представление не рисует строки, у узла нет `list`, `byKey` и `keys`, как нет и `options` и `orders` (сортировок группы — порядка, в котором рисуются эти строки): здесь нет строк, о которых они могли бы говорить, и одним из этих имён может называться панельное свойство группы.
 
-Группа в виде `PANEL` не рисует строки нигде — сервер их ей не присылает, только текущий объект, — поэтому её узел такой везде, где бы ни был её грид, включая контейнер, в котором он лежит: её панельные свойства и никакого `change(row)`.
+Группа в виде `PANEL` не рисует строки нигде — сервер их ей не присылает, только текущий объект, — поэтому её узел такой везде, где бы ни был её грид, включая контейнер, в котором он лежит: её панельные свойства и никакого `change(row)`. Кроме них у него есть её текущий объект, `current`, записанный так же, как строка, — `key`, `objects` и `objectValues`, — `null`, пока его нет.
 
 Группа, ни одной части которой представление не рисует, отсутствует в `props.data` целиком (`props.data.<g>` — `undefined`): контейнер, просто стоящий рядом с платформенным гридом, не получает ничего, как и тот, который лишь обрамляет его (`MOVE GRID(g) { custom = NULL; }` — там строки рисует платформа, поэтому контейнер получает [запись, называющую то, что он размещает](React_platform_components.md#placing), и никаких строк; тот, в котором стоит и `FILTERS(g)`, получает [пользовательские фильтры](React_filters_and_toolbar.md#filters) группы).
 
@@ -130,8 +131,9 @@ title: 'Проекция формы'
 
 | Где | Что зарезервировано |
 | --- | --- |
-| Строка | `key`, `current`, `objects`, `background`, `foreground`, `selected` — у строки [дерева](React_trees_sortings_selection.md#trees) ещё и `parent`, `hasChildren`, `expanded`, `loading` |
+| Строка | `key`, `current`, `objects`, `objectValues`, `background`, `foreground`, `selected` — у строки [дерева](React_trees_sortings_selection.md#trees) ещё и `parent`, `hasChildren`, `expanded`, `loading` |
 | Узел группы, где бы он ни был | `properties`, `change` |
+| Узел группы в виде `PANEL`, где бы он ни был | `current` |
 | Узел группы там, где рисуются её строки | `list`, `byKey`, `keys`, `options`, а у группы вне дерева и `orders`, `viewFilters`, `selectAll`, `copy` и `paste` — у группы дерева `expand`, `collapse`, `toggle`, `expandAll`, `collapseAll` |
 | Узел группы в виде `LIST` там, где стоит `FILTERS(<group>)` | `filters`, `filterProperties` |
 | Узел группы в виде `LIST` там, где стоит `FILTERCONTROLS(<group>)` | Имена [управляющих элементов фильтров](React_filters_and_toolbar.md#filter-controls): `addFilter`, `applyFilters`, `resetFilters`, `filtersPending`, `filtersManual` |
