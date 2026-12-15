@@ -164,7 +164,7 @@ To access design components, you can use their names or address property compone
 |`valueClass`|[CSS classes](CSS_view_styles.md#classes) of the container content|Expression (string value)|`NULL`|`'some-value-class'`|
 |`image`|Image shown in the container caption. The string can be a path relative to the `images` folder, [icon font classes](../paradigm/Icons.md#manual), an HTTP(S) URL, a keyword looked up in the `Icon.lsf` module, `'auto'` for explicit automatic selection, or `'null'` to disable the icon (including an automatically assigned one)|Expression (string value)|`NULL`|`'image.png'`<br/>`'bi bi-box'`<br/>`'null'`|
 |`collapsible`|Lets the user collapse and expand the container; when collapsed, only its caption is shown, and a popup container is closed|Logical literal|`TRUE` for a container with a caption and a popup container|`TRUE`<br/>`FALSE`|
-|`popup`|Shows the container's content in a popup opened from its caption instead of inline (the container starts collapsed). The popup closes once its button is no longer shown|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
+|`popup`|Shows the container's content in a popup opened from its caption instead of inline (the container starts collapsed). In the web client, the popup closes when its button is no longer shown|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`border`|Draws a border around the container|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`collapsed`|Makes a collapsible container start collapsed|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`horizontal`|Container is horizontal|Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
@@ -222,7 +222,7 @@ To access design components, you can use their names or address property compone
 |`panelCommentVertical`|Indicates that the comment of property or action should be drawn above or below the value on the panel|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`panelCommentFirst`|Indicates that the comment should be drawn on the panel before property value|Extended Logical literal|`FALSE`|`TRUE`<br/>`FALSE`|
 |`panelCommentAlignment`|Comment component alignment inside the container. Acceptable values: `START` (at the beginning), `CENTER` (in the center), `END` (at the end), `STRETCH` (stretched).|Alignment type|`CENTER`|`STRETCH`|
-|`placeholder`|Placeholder of a property or action|Expression (string value)|placeholder of a property or action|`'Placeholder'`|
+|`placeholder`|Text shown in place of a `NULL` value. An explicit placeholder takes precedence over the default|Expression (string value)|The property’s or action’s placeholder. For a string property with tag `a` and no placeholder of its own, the localized message `Not defined`|`'Placeholder'`|
 |`pattern`|Property value formatting template. The syntax of template definition is similar to the [DecimalFormat](https://docs.oracle.com/javase/8/docs/api/java/text/DecimalFormat.html) or [SimpleDateFormat](https://docs.oracle.com/javase/8/docs/api/java/text/SimpleDateFormat.html) syntax, depending on the value type|Expression (string value)|`NULL`|`#,##0.00`|
 |`regexp`|The regular expression that the property value must match during input|Expression (string value)|`NULL`|`'^((8\|\\+7)[\\- ]?)?(\\(?\\d\{3\}\\)?[\\- ]?)?[\\d\\- ]\{7,10\}$'`|
 |`regexpMessage`|The message to be shown to the user if they enter a value that does not match the regular expression|Expression (string value)|default message|`'Incorrect phone number format'`|

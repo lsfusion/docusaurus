@@ -45,7 +45,7 @@ The names of the object fields correspond to the names of the properties on the 
 
 The property values are converted to JS values in the same way as in the rows of a [React view](React_projection.md#values): for example, values of the date and time classes are passed as `Date`, and `JSON` — as a parsed object. A property whose value is an object arrives as that object's numeric id — the same id an object is passed by in [FK writes and server calls](Form_and_navigator_controllers.md#value-formats).
 
-Each object also contains the same `key`, `objects` and `objectValues` as a row of a React view ([Row identity](Form_and_navigator_controllers.md#row-identity-contract)): `objectValues` are the values of its objects by their names — of an object of a custom class its id —, which a server call takes for a parameter of the object. The names `key`, `objects` and `objectValues` are reserved for row identity: a property of one of these names is overwritten in the object.
+Each object also has the [row fields `key`, `objects` and `objectValues`](Form_and_navigator_controllers.md#row-identity-contract). The names `key`, `objects` and `objectValues` are reserved for row identity: a property of one of these names is overwritten in the object.
 
 As its fourth argument, `options`, `update` receives the value of the group's [`OPTIONS`](Object_blocks.md#objects) option (a parsed JSON).
 
@@ -135,13 +135,13 @@ A function returning a Promise is refused — but not the batch's own, which a `
 
 `getPropertyValues` uses the same `mode` values as the form controller's `<group>.<property>.getValues`, but the property is resolved among this group's columns, and the lookup runs for its current object.
 
-The result is delivered to the `ok` callback as `{ data: [ { displayString, rawString, objects }, ... ], more }`. `more` is `true` while more answers are to come — the final list of an answer the server gave before it was sure the form's unsaved changes do not affect it, or a later lookup's answer. An earlier lookup's answer that comes after a later one's is ignored:
+The `ok` callback receives `{ data, more }`, where the items of `data` have the same fields as the form controller's [suggestions](Form_and_navigator_controllers.md#looking-up-values). `more` is `true` while more answers are to come — the final list of an answer the server gave before it was sure the form's unsaved changes do not affect it, or a later lookup's answer. An earlier lookup's answer that comes after a later one's is ignored:
 
 ```js
 controller.getPropertyValues('name', query, result => { ... });
 ```
 
-Both lookup methods return no value. In the answer, `displayString` is the suggestion's display text, `rawString` its raw text, and `objects` depends on the [lookup mode](Form_and_navigator_controllers.md#looking-up-values); in the `'objects'` mode an item has `key` too, the key of its row. An unknown column, an unknown mode or a failed lookup calls `fail()` if supplied. An unknown mode also logs the reason on the console. In `getPropertyValues`, a positive `count` requests more suggestions. The default is `0`, which the group's `getValues` shorthand always uses.
+Both lookup methods return no value. In the answer, `displayString` is the suggestion's display text, `rawString` its raw text, and `objects` depends on the lookup mode. In `'objects'` mode an item also has [`key` and `objectValues`](Form_and_navigator_controllers.md#row-identity-contract). An unknown column, an unknown mode or a failed lookup calls `fail()` if supplied. An unknown mode also logs the reason on the console. In `getPropertyValues`, a positive `count` requests more suggestions. The default is `0`, which the group's `getValues` shorthand always uses.
 
 #### List changes {#list-changes}
 
@@ -231,7 +231,7 @@ The methods of the controller passed to the _update_ function, internal helpers 
 
 For a platform row or handle, `getObjectsString` includes the identities of the group's objects as well as their key. Passing `null` or omitting the item throws a `TypeError`. For another object with a defined `key`, it returns `String(object.key)`. Otherwise it returns `null` if `object.objects` is missing, `undefined` or `null`. For any other field value it returns `JSON.stringify(object.objects)` (for example, `JSON.stringify(() => 1)` returns `undefined`), or `'{}'` if serialization throws.
 
-A value passed by the _change_ method goes into the change handling of the property in the same way as a value entered by the standard editor — for a data property that is writing the value into it. When the passed object goes into the default change action of a property with a custom-class value listed in the `CHECKED BY` block of a [constraint](CONSTRAINT_statement.md), it must be among the values the filter leaves: otherwise the change is refused. A value of a format the property's change refuses ([value formats](Form_and_navigator_controllers.md#value-formats)) is refused at the call and changes nothing.
+A value passed by the _change_ method goes into the change handling of the property in the same way as a value entered by the standard editor — for a data property that is writing the value into it. For [object input](../paradigm/Primitive_input_INPUT.md#list), the default change action takes [`CHECKED BY`](CONSTRAINT_statement.md) into account. A value of a format the property's change refuses ([value formats](Form_and_navigator_controllers.md#value-formats)) is refused at the call and changes nothing.
 
 If an action is specified after the property with the keyword **ON CHANGE**, it is executed instead of the standard change handling, and the value passed by the _change_ method is substituted for the user input in its [value request](../paradigm/Value_request_REQUEST.md).
 
