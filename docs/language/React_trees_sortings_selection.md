@@ -3,7 +3,7 @@ slug: "/React_trees_sortings_selection"
 title: 'Trees, sortings and selection in React'
 ---
 
-A [React view](React_views.md) that draws the rows of an object group gets in `props.data` the same state of those rows as the platform's table has, and changes it through `props.controller`: the hierarchy of an [object tree](../paradigm/Interactive_view.md#tree) and which of its nodes are open, the [sortings](../paradigm/Interactive_view.md#userfilters), and the selected rows and columns. It also copies and pastes the selected cells as that table does.
+A [React view](React_views.md) reads the state of the parts it draws from `props.data` and changes it through `props.controller`. The view that draws the rows can expand and collapse [tree](../paradigm/Interactive_view.md#tree) nodes, select rows and columns, and copy and paste selected cells. By default it also controls the [sortings](#orders).
 
 ### Trees {#trees}
 
@@ -100,10 +100,7 @@ FORM catalogue
 ;
 ```
 
-A container has the tree's node wherever it draws a part of
-the tree: the tree's rows — as a group's node is where its rows are — with its [sortings](#orders), its [user
-filters](React_filters_and_toolbar.md#filters), its [toolbar and filter controls](React_filters_and_toolbar.md#tree-toolbar). It contains no property, so a property of a group
-of the tree may take any name its parts take there.
+A view gets the tree's node when it draws the rows, [sortings](#tree-orders), [user filters](React_filters_and_toolbar.md#filters), [toolbar or filter controls](React_filters_and_toolbar.md#tree-toolbar) of the tree. The names on this node are available to properties on the group nodes.
 
 Where a view draws any part of the tree, the tree's name is taken at
 the top level there, so it may not be like a group the view includes, a container or a component it projects, a property
@@ -135,10 +132,9 @@ reads rows around the current row.
 
 #### A group's sortings {#group-orders}
 
-A view that draws the rows of a group not in a tree includes `orders` — the group's sortings, in priority order — beside
-`list` and `keys`: a sorting is the order the rows are drawn in, so it is projected where they are, and a container
-holding only a panel property of the group has neither. Where it is there it is always there, and empty when the group
-is sorted by nothing. Each entry is an object:
+For a group `g` outside a tree, the view drawing the rows gets `data.g.orders` by default. If the design places `ORDERS(g)`, only the view drawing that [editor](#orders-editor) gets the list, even when the platform draws the rows.
+
+`orders` lists the group's sortings in priority order. The array is empty when there are no sortings. Each entry has `property` and `desc`. For a property grouped in columns it also has `column`.
 
 | Field | Meaning |
 | --- | --- |
@@ -148,35 +144,53 @@ is sorted by nothing. Each entry is an object:
 
 [`ORDER ... FROM`](FILTER_ORDER_operators.md) applies the sorting without `column` and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names).
 
+Beside `orders`, `orderProperties` lists the properties the user can sort by. Each entry is `{property, caption}`, with the same name and design caption as in [`filterProperties`](React_filters_and_toolbar.md#filters). If the design provides no caption, `caption` is `null`.
+
+The list follows the order of the table's groups and, within each group, the order of the properties on the form. It omits properties with `noSort` and properties without an integration SID. A separate editor can thus offer a property even when its own view has no entry for it.
+
 A sorting identifies a property by its [name within the group](React_projection.md#reserved-names), as a [condition](React_filters_and_toolbar.md#filters) does. Even a panel property drawn in another container or by the platform appears by name and can be named in a sorting change.
+
+#### Sorting editor {#orders-editor}
+
+By default, `ORDERS(g)` is in no container. To place it in a separate container, add `NEW sorting { MOVE ORDERS(g); }` in [`DESIGN`](DESIGN_statement.md).
+
+- Give the container a React `custom` to draw the editor in that view.
+- Give `ORDERS(g)` its own React `custom` to project the sortings in [the component's own view](React_component_views.md#component-views).
+- Set `custom = NULL` on `ORDERS(g)` to have the platform draw the editor even inside a React container.
+
+The [standard editor](DESIGN_statement.md#selector) shows the sorted columns as buttons. Sortings it cannot show keep their places.
+
+Once the design places `ORDERS(g)`, only this editor shows and changes the sortings in the web client. The column headers show no sort indicators, and double-clicking a header, even with Ctrl or Shift, leaves the sortings unchanged. A pivot table's own column sorting is separate.
 
 #### Sorting changes {#orders-change}
 
-`controller.<group>.orders.change(...)` is a member where `orders` is, and only there. It changes **one** sorting,
-leaving the group's other sortings and their priority alone. An existing sorting by a property or one of its columns
-keeps its priority when its direction changes. A new sorting is appended. An order without `desc` removes the sorting
-it names. An array — `controller.<group>.orders.change(orders)` — states the list as a whole, so what it leaves out
-stops sorting the group.
+The view that receives `orders` also gets `controller.<group>.orders.change(...)`. If the platform draws the editor, no React view gets this member.
+
+The [form controller](Form_and_navigator_controllers.md#across-containers) can change the sortings by name with `controller.form.changeOrders('g', …)` in any of these cases.
+
+`controller.<group>.orders.change(order)` changes **one** sorting. A sorting by a property or one of its columns keeps its priority when its direction changes. A new sorting goes at the end of the list. An entry without `desc` removes the sorting it names.
+
+`controller.<group>.orders.change(orders)` replaces only the sortings that `orders` can list, as with [user filters](React_filters_and_toolbar.md#replacing-the-list). The other sortings keep their places. The entries in the array take the places of the listed sortings in priority order. If the array is shorter, the remaining listed sortings are removed. Extra entries go after the last sorting replaced, or at the end of the list if there were no listed sortings.
+
+`controller.g.orders.change([])` removes the sortings listed in `data.g.orders`. To remove all the group's user sortings, including those omitted from the list, call `controller.form.resetOrders('g')`.
 
 The controller refuses an unknown property, a column that the property does not have, and a list that names the same
 property and column twice. A property grouped in columns requires `column`. Every other property is named by
 `property` alone.
 
-A change through the controller is sent at once, as the group's whole list — the same request a click on a standard
-header sends —, and `orders` shows it straight away, before the rows sorted by it come back; an answer to a request made
-before it does not take it back.
+The controller sends the group's entire list immediately. The view updates `orders` before the sorted rows arrive. A response to an earlier request leaves the change in place.
 
 #### A tree's sortings {#tree-orders}
 
-A [tree](#trees)'s sortings are the tree's, as its [user filters](React_filters_and_toolbar.md#filters) are: where a view draws the tree's rows,
-`data.<tree>.orders` lists the sortings of all its groups, group by group, top down — each group's in its own priority
-order, as no group's sortings outrank another's —, each property named by its group's name and its own, `c.name`; its
-groups' nodes have no `orders`.
+By default, the view drawing `GRID(TREE t)` gets the [tree](#trees)'s sortings. If the design places `ORDERS(TREE t)`, only the view drawing that editor gets them. Both lists are on the tree's own node, as are its [user filters](React_filters_and_toolbar.md#filters).
 
-`controller.<tree>.orders.change(...)` changes them the same way: one order merges into
-its group's sortings, and an array states the tree's whole list — each group gets the entries on its own properties, and
-a group none of them names stops being sorted. The lists of all its groups are sent together, in one request, as
-its user filters are: its `Promise` is that request's, rejected when the sorting of any group fails.
+`data.<tree>.orders` lists the groups from top to bottom, with the sortings of each group in priority order. Both `orders` and `orderProperties` qualify each property name with the group name, for example `c.name`.
+
+`controller.<tree>.orders.change(...)` goes with `data.<tree>.orders`.
+
+A single entry changes one sorting in its group. An array replaces each group's listed sortings with the entries for its own properties. A group with no entries in the array loses only its listed sortings. `controller.form.resetOrders('t')` clears the user sortings of all groups in tree `t`.
+
+As with user filters, the controller sends all the groups' lists in one request. The request's `Promise` is rejected if sorting fails for any group.
 
 #### The content of `orders` {#orders-content}
 
@@ -195,13 +209,11 @@ current object leaves it as it was — so a view can compare it across renders a
 
 A sorting on a property with no integration SID (`NOEXTID`) is omitted, with a message in the console.
 
-Passing `data.<group>.orders` back through the array form removes that sorting. Changing a single sorting leaves the
-others in place.
+Passing `data.<group>.orders` back to `orders.change` keeps such a sorting in place, with its direction.
 
 #### The `noSort` attribute {#no-sort}
 
-Each property says whether a view should offer sorting by it: `data.<group>.<property>.noSort` is `true` for a
-property whose design says so, and absent for any other:
+For a column or a panel property with `noSort = TRUE`, `data.<group>.<property>.noSort` is `true`; for any other property it is absent:
 
 ```lsf
 DESIGN orders {
@@ -209,16 +221,9 @@ DESIGN orders {
 }
 ```
 
-It is stated on the property itself, so a panel property answers it as a column does. A view that draws its own
-headers reads it to avoid making that header clickable.
+When the view handles sorting through its own headers, use `noSort` to disable sorting by that column.
 
-`noSort` refuses a sorting the USER states, not one the form does. What the form states may name such a property — a
-default `ORDERS` entry on it, and an [`ORDER`](FILTER_ORDER_operators.md) action naming it — the server
-sorts the rows by it, and `orders` says so, as the standard grid's header shows it too: what is not offered is only the
-click that would sort by it.
-
-Asking to sort BY a property declared `noSort` is refused. Taking a `noSort` sorting off is stating an order with no
-`desc`, which is allowed: what is refused is sorting by such a property, not stopping.
+`noSort` prevents the user from sorting by a property. The form can still sort by it through a default `ORDERS` entry or an [`ORDER`](FILTER_ORDER_operators.md) action. This sorting appears in `orders` even though `orderProperties` omits the property. To remove the sorting, pass an entry without `desc`.
 
 ### Properties grouped in columns {#columns}
 

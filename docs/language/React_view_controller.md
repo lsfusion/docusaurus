@@ -5,11 +5,11 @@ title: 'React view controller'
 
 The component of a [React view](React_views.md) works with the form open in the [interactive view](../paradigm/Interactive_view.md) through its controller, `props.controller`: it sets current objects and property values, runs actions, and changes sortings, filters and tree nodes.
 
-There is one controller **per projection**: a React view's `props.controller` is its own container's, and it names exactly what that container's `props.data` shows.
+There is one controller **per projection**. A React view's `props.controller` belongs to its container.
 
 The object a classic view and a custom cell editor are given as `controller.form`, an `INTERNAL CLIENT` action as its argument and a React view as `props.controller.form` is the FORM's: it projects no data, so it has none of the members below — a member indicates that `data.<group>.<property>` is there —, and it receives the name of the element to operate on as a string, which the platform checks when it is called.
 
-A view's controller **has the same shape as `props.data`**: its members are the container's entries, made once, when the form opens, each at the same path as its data — what a view reads as `data.o.qty` it changes through `controller.o.qty`, and `data.total` through `controller.total`. Specifically:
+The members of a view's controller **follow the structure of `props.data`**. Each member is created once when the form opens and has the same path as its data. The view changes `data.o.qty` through `controller.o.qty` and `data.total` through `controller.total`.
 
 - each object group a part of which this view draws is a member of the controller under its group SID;
 - each property whose VALUE this view includes is a member of that group under its integration name;
@@ -31,8 +31,8 @@ Optional arguments are bracketed.
 | `<group>.selectAll()` | select all the rows and columns — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.copy()` | the text of the selected cells, for the [clipboard](React_trees_sortings_selection.md#clipboard) — only where the rows of a group not in a tree are drawn | `Promise` |
 | `<group>.paste(text)` | paste a text into the selected cells — only where the rows of a group not in a tree are drawn | `Promise` |
-| `<group>.orders.change(order)` | change one of the group's [sortings](React_trees_sortings_selection.md#orders), leaving the rest and their priority — only where the group's rows are drawn. A tree's are `<tree>.orders`, on the tree's node where its rows are drawn, each property named `<group>.<property>` | `Promise` |
-| `<group>.orders.change(orders)` | an array states them all, its order being the priority | `Promise` |
+| `<group>.orders.change(order)` | change one of the group's [sortings](React_trees_sortings_selection.md#orders), preserving the others and their priority. The member is available where the view draws `ORDERS(<group>)`, or with the rows by default. For a tree, use `<tree>.orders.change(order)` and name properties as `<group>.<property>` | `Promise` |
+| `<group>.orders.change(orders)` | an array [replaces the listed sortings](React_trees_sortings_selection.md#orders-change) in priority order within each group. Unlisted sortings keep their places | `Promise` |
 | `<group>.<property>.change(value[, row[, column]])` | set the value on the current object or on a given row | `Promise` |
 | `<group>.<property>.exec([row[, column]][, {event}])` | run the property's change event or the action on the current object or on a given row; with `event`, another event of the property: one of its [`contextMenu`](React_projection.md#option-list) — `groupChange`, `editObject`, its actions — or `change` | `Promise` |
 | `<group>.<property>.getValues(value[, row[, column]][, {mode, count}])` | a capped server suggestion list | `Promise` |
@@ -57,7 +57,7 @@ controller.o.note.change('checked');   // the current row of group `o`
 controller.o.sum.change(100, row);     // ... a given row
 controller.o.edit.exec(row);           // an action: run it on that row
 controller.o.change(row);              // the group's current object
-controller.o.orders.change([]);        // its sortings: an array states them all — here, none
+controller.o.orders.change([]);        // remove the sortings listed in data.o.orders
 controller.o.filters.change({property: 'name', value: 'an'});   // one condition — data.o.filters is where it lands
 controller.o.customer.getValues(text, {mode: 'objects'});   // the Promise of its suggestions
 controller.total.change(500);          // a property of the empty group
@@ -80,7 +80,7 @@ So a group is a member of the controller of every container that has `data.<grou
 
 A member is there as long as its entry is — from the start, `hidden` or not: a `SHOWIF` that hides the property leaves the member in place, and a call through it is refused while the entry is `hidden`, with an error indicating the property is not shown by the form now. A property's change event is the one a user fires by editing the cell, so the user cannot trigger that event by editing a property the form is not showing.
 
-`<group>.change(row)` is there only where the group's rows are drawn — the current object is chosen among them — and so is `orders.change(...)` — the group's, or a tree's on the tree's node —, since a sorting is the order those rows are drawn in. See [Row argument](#row-argument) for which members take a row.
+`<group>.change(row)` is available only where the group's rows are drawn, since the current object is chosen among them. See [Row argument](#row-argument) for which members take a row.
 
 What a view cannot see it has no member for either: the rest of the form is reached through the form's controller, `form` — its [methods across containers](Form_and_navigator_controllers.md#across-containers), and `change` / `exec` / `eval` / `evalAction`, which take lsf names and code rather than projection names.
 
@@ -110,7 +110,7 @@ Calls on the user filters — including a change the [manual apply mode](React_f
 
 A name that is not a JavaScript identifier is addressed with brackets: a property with `EXTID 'unit price'` is `controller.o['unit price'].change(v)`. A [group SID](React_projection.md#reserved-names) is always an identifier.
 
-A tree's sortings, its current row and its own `expandCurrent`, where its rows are drawn, and its user filters, toolbar and filter controls are on [the tree's node](React_trees_sortings_selection.md#trees), which contains no property.
+The [tree's node](React_trees_sortings_selection.md#trees) contains the current row and `expandCurrent` where the view draws the rows. The [sortings](React_trees_sortings_selection.md#tree-orders), user filters, toolbar and filter controls each appear on this node in the view that draws them. Properties belong to the groups of the tree.
 
 ### Form edits and server calls {#edits-and-server-calls}
 
