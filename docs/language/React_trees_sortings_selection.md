@@ -9,7 +9,7 @@ A [React view](React_views.md) that draws the rows of an object group gets in `p
 
 #### Tree rows {#tree-rows}
 
-A group of a tree is projected like any other group: what a container has of it is what its own components put there,
+A group of a tree is projected like any other group, with [restrictions on `COLUMNS`](React_projection.md#columns): what a container has of it is what its own components put there,
 and where the TREE's rows are drawn that is `list`, `byKey`, `keys` and the rows themselves. Each of those rows says
 where it sits in the hierarchy:
 
@@ -143,22 +143,24 @@ is sorted by nothing. Each entry is an object:
 | Field | Meaning |
 | --- | --- |
 | `property` | The sorted property's integration SID — on a [tree](#trees)'s node, with its group's name, as below |
+| `column` | The column's key, for a property [grouped in columns](#columns); its `objectValues` where the key is empty too |
 | `desc` | Whether it sorts descending |
 
-[`ORDER ... FROM`](FILTER_ORDER_operators.md) applies this same structure and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names).
+[`ORDER ... FROM`](FILTER_ORDER_operators.md) applies the sorting without `column` and `ORDERS ... TO` reads it, using the [form's property naming convention](Form_and_navigator_controllers.md#property-names).
 
 A sorting identifies a property by its [name within the group](React_projection.md#reserved-names), as a [condition](React_filters_and_toolbar.md#filters) does. Even a panel property drawn in another container or by the platform appears by name and can be named in a sorting change.
 
 #### Sorting changes {#orders-change}
 
 `controller.<group>.orders.change(...)` is a member where `orders` is, and only there. It changes **one** sorting,
-leaving the group's other sortings and their priority alone: a property already sorted keeps its place when its
-direction changes, and a new one is appended. An order with no `desc` is not a sorting, so it stops sorting by that
-property. An array — `controller.<group>.orders.change(orders)` — states the list as a whole, so what it leaves out
+leaving the group's other sortings and their priority alone. An existing sorting by a property or one of its columns
+keeps its priority when its direction changes. A new sorting is appended. An order without `desc` removes the sorting
+it names. An array — `controller.<group>.orders.change(orders)` — states the list as a whole, so what it leaves out
 stops sorting the group.
 
-A list naming one property twice is refused, and so are a name the group does not contain and a property grouped in
-columns.
+The controller refuses an unknown property, a column that the property does not have, and a list that names the same
+property and column twice. A property grouped in columns requires `column`. Every other property is named by
+`property` alone.
 
 A change through the controller is sent at once, as the group's whole list — the same request a click on a standard
 header sends —, and `orders` shows it straight away, before the rows sorted by it come back; an answer to a request made
@@ -191,13 +193,10 @@ the part it is not told about.
 its identity across renders in which the sortings stay the same — a change to a property value, to the rows or to the
 current object leaves it as it was — so a view can compare it across renders and memoize on it.
 
-Two more kinds of sorting are not listed, and a console message says so when one appears: a sorting on a property with
-no integration SID (`NOEXTID`), which the projection has no name for, and a sorting on a property grouped in columns,
-as a sorting here names a property, not one of its columns.
+A sorting on a property with no integration SID (`NOEXTID`) is omitted, with a message in the console.
 
-Passing `data.<group>.orders` back through the array form would therefore remove those two sortings — the one on a
-`NOEXTID` property and the one on a property grouped in columns — while changing ONE sorting never touches what it does
-not name.
+Passing `data.<group>.orders` back through the array form removes that sorting. Changing a single sorting leaves the
+others in place.
 
 #### The `noSort` attribute {#no-sort}
 
@@ -221,6 +220,56 @@ click that would sort by it.
 Asking to sort BY a property declared `noSort` is refused. Taking a `noSort` sorting off is stating an order with no
 `desc`, which is allowed: what is refused is sorting by such a property, not stopping.
 
+### Properties grouped in columns {#columns}
+
+A property grouped in columns (`COLUMNS (k)`) has one column for each row of its column groups.
+
+- The property entry, `data.<g>.<prop>`, contains a `columns` array in the platform's column order. Each column has a
+  `key`, `objectValues` and an `objects` handle, as a row does. With one column group shown as a list, `key` is the
+  key of that group's row; a column group in `PANEL` view is in no column's key.
+- A list property's column contains `caption`, `image`, `footer`, `comment`, `tooltip` and `defaultValue` where
+  set. For properties the view draws in the grid's rows, the column also has [`current` and `selected`](#selection).
+  Property-level fields such as `type`, `noSort` and `hidden` are on the property entry.
+- For a list property, `row.<prop>` is an object without a prototype. It contains only the cells, each keyed by
+  `String(column.key)`. Keys such as `value`, `loading` and `__proto__` work like any other key. For example,
+  `row.qty[column.key]` contains `value`, `readOnly`, `background`, `loading` and the other cell attributes.
+- Each element of a panel property's `columns` contains its own `value` and the cell attributes of a panel property.
+- `pending` is the property's own, on its entry: the server holds back the values of all its columns at once.
+- Of a property the platform draws in the view's part, the rows have no cells, its `columns` no `value` and its
+  entry no `pending`: the platform draws its cells ([an lsFusion editor in every row](React_platform_components.md#live-editor)).
+  Its `columns` give each column what names it and the labels React draws of it — `caption`, `image`, `comment`, a
+  list one's `footer`; an action's give no labels, its buttons' faces being the platform's, and a panel action,
+  placed whole, has no `columns` at all.
+
+The columns update when the rows of the column groups change. The projection omits a column hidden by its `SHOWIF`
+from `columns` and omits its cells from the rows.
+
+```jsx
+export function Quantities({data, controller}) {
+    const {list, qty} = data.i;                 // qty COLUMNS (k)
+    return (
+        <table>
+            <thead><tr>{qty.columns.map(c => <th key={c.key}>{c.caption}</th>)}</tr></thead>
+            <tbody>{list.map(row => <tr key={row.key}>
+                {qty.columns.map(c => <td key={c.key}>
+                    <input value={row.qty[c.key].value ?? ''}
+                           onChange={e => controller.i.qty.change(+e.target.value, row, c)}/>
+                </td>)}
+            </tr>)}</tbody>
+        </table>
+    );
+}
+```
+
+An operation on a cell of a property grouped in columns requires its column. Pass the column object from `columns`,
+its `objects` handle, its `key`, or its `objectValues` — the values of its objects, `{object: value}`. A column argument
+is refused for other properties.
+
+A [sorting](#orders), a [condition](React_filters_and_toolbar.md#filters) or a [view filter](React_filters_and_toolbar.md#view-filters) can be passed back to the controller while the form still has its column, even if hidden. Remove entries whose columns are gone before passing the list back. An empty `column` (`''`) refers to the current objects of the property's column groups, as in the form's `ORDERS`. Pass it back unchanged. A column whose `key` is empty too — of one string object whose value is empty — is listed by its `objectValues` instead.
+
+A property's [key and mouse bindings](React_form_behavior.md#keys) run on the current row's cell in the first column
+the form shows, as in the platform's grid and panel, whether React or the platform draws it in the rows.
+
 ### Selected rows and columns {#selection}
 
 A view that draws the rows of a group not in a tree selects rows and columns as the platform's table does.
@@ -232,9 +281,13 @@ the range on the rows of `list` at once, before the server answers — unless `'
 
 The columns are the list properties and actions the view draws in its rows, in the order of `properties`: an action's
 column can be the current one and is in a range of columns, as in the platform's table, so the keyboard of the view
-reaches a button in a row. The entry of a column — the one its caption is in — has `current`, whether the column is the
-current one, and `selected`, whether the range of selected columns holds it. A cell is selected where its row and its
-column are.
+reaches a button in a row. A property grouped in columns contributes each of its shown columns, in the order of
+`columns`. Properties grouped under the same name with the same column groups (`COLUMNS 'name' (k)`) interleave
+by column, as in the platform's table (`qty A`, `price A`, `qty B`, `price B`).
+
+The entry with the column's caption has `current` for the current column and `selected` for columns in the selected
+range. This is the property entry or, for a property grouped in columns, the column object in `columns`. A cell is
+selected when both its row and its column are selected.
 
 The members that change the selection are on the group's member where its rows are drawn, and only there:
 
@@ -242,7 +295,7 @@ The members that change the selection are on the group's member where its rows a
 | --- | --- |
 | `change(row[, {selection}])` | Makes the row current and changes the selected rows |
 | `change({to: 'home'}[, {selection}])`, `change({to: 'end'}[, {selection}])` | Changes the selection on a [move to the first or last row](React_view_controller.md#first-last-row) |
-| `properties.change(column[, {selection}])` | Makes the column current, named by its property, and changes the selected columns |
+| `properties.change(column[, {selection}])` | Makes the column current and changes the selected columns. Pass the property name or, for a property grouped in columns, `{property, column}`. For the latter, making a column current also makes the corresponding objects of its column groups current, as in the platform's table |
 | `selectAll()` | Selects all the rows the filters leave and all the columns. The current row and the current column stay |
 
 Each returns the `Promise` of its request. What a call does to the selection, `selection` says:
@@ -286,7 +339,7 @@ The form sees this selection as it sees the selection in the platform's table: t
 is the active property ([`ACTIVE PROPERTY`](ACTIVE_operator.md)), and the form's
 [`SELECT` and `SELECT PROPERTY` events](Event_block.md) occur.
 
-A column the form does not show now — its entry is `hidden` — cannot be made current, nor can one the grid's keys skip —
+A column the form does not show now cannot be made current, nor can one the grid's keys skip —
 its entry's [`focusable`](React_projection.md#column-layout) is `false` —, and a name that is not a column is refused. A group of a tree has no selection: its `change` takes a row only, with no `selection` but `'keep'`.
 `useSeekOnScroll` moves the current row with `'keep'`, as a scroll of the platform's table
 leaves its selection.
@@ -295,23 +348,26 @@ The selection is the view's that draws the rows. Another container changes it th
 `controller.form.changeObject('<group>', row, {selection})`, `changeColumn('<group>', column, {selection})` and
 `selectAll('<group>')` ([across containers](Form_and_navigator_controllers.md#across-containers)).
 
-Where the platform's
-table draws the rows, the same calls change the table's own selection: a column is made current where the table shows
-it now and lets the user move to it, and a property grouped in columns has no column of that name. While the table
-shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused, as they are for a
-group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.
+Where the platform's table draws the rows, the same calls change the table's own selection. The table can make a
+visible column current when the user can move to it. For a property grouped in columns, pass `{property, column}`
+with the key from [`lsfusion-column`](CSS_view_styles.md#selector-attributes). A name that two properties
+of the group carry is refused; give the properties explicit EXTIDs.
+
+While the table shows the rows as another view — a pivot, a map, a calendar, a custom view — the calls are refused,
+as they are for a group of a tree: `changeObject` takes a row there, with no `selection` but `'keep'`.
 
 ### Column activation {#activate}
 
 [`ACTIVATE PROPERTY`](ACTIVATE_operator.md) of a column makes it the current one, and the platform's table moves its
-focus to the column's cell. The focus in a view is the view's own, so the view moves it itself, told by the handler it
+focus to the column's cell. For a property [grouped in columns](#columns), the form activates its first shown column.
+The focus in a view is the view's own, so the view moves it itself, told by the handler it
 gives with one more member in the same place as the members above:
 
 | Member | What it does |
 | --- | --- |
 | `properties.onActivate(handler)` | Gives the view's handler of the activation of a column, and returns the function that takes it back |
 
-The handler is called with the column's name each time the form activates the column — the column that is current
+The handler is called with the property's name each time the form activates the column — the column that is current
 already too —, at once, before the form is told the active property: the field the focus leaves loses it first, as in
 the platform's table, so its blur does not take the active property back from the column. A column the form does not
 show now, or one whose [`focusable`](DESIGN_statement.md) is `FALSE`, is not activated, and the handler is not called.
@@ -374,5 +430,6 @@ The view takes the browser's `copy` and `paste` events itself and gives the text
 ```
 
 Another container copies and pastes through the form's controller, `controller.form.copy('<group>')` and
-`paste('<group>', text)`, which are refused where the selection's calls are. In these calls over the platform's table, a column of an action or of a property grouped in columns is none of the
-cells, and several values are not pasted while such a column is the current one.
+`paste('<group>', text)`, which are refused where the selection's calls are. In the platform's table, these calls
+include columns of properties grouped in columns. Action columns are excluded, and multiple values paste nothing
+while an action column is current.

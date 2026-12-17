@@ -85,7 +85,7 @@ Such a child's view is moved into a *host*: a DOM node React owns and never rend
 <section {...usePlatform('BOX(o)', { className: 'board-panel' })}/>
 ```
 
-`<Platform>` is the shorter one. `usePlatform(name, { className, row })` is for an element the component renders anyway — a panel, a card, a grid cell — so the view goes straight into it: it returns the props that make that element a host, the ref that moves the view in, the host's class and attribute, and `hidden` while it is set in the child's entry — and, as `children`, the [React components in the placed child](React_component_views.md#embedded).
+`<Platform>` is the shorter one. `usePlatform(name, { className, row, column })` is for an element the component renders anyway — a panel, a card, a grid cell — so the view goes straight into it: it returns the props that make that element a host, the ref that moves the view in, the host's class and attribute, and `hidden` while it is set in the child's entry — and, as `children`, the [React components in the placed child](React_component_views.md#embedded).
 
 Spread them onto the element, and give its class to `usePlatform` rather than to the element: a `className` written after the spread replaces the class value that includes `lsf-platform`.
 
@@ -121,6 +121,7 @@ Only a container and a property have a caption and an image, so a placed `GRID(o
 These rules bound the placement:
 
 - Each child the platform draws is placed by at most one host. A child no host places is not shown. The platform reports a duplicate host on the page and in the console, and the child remains in the first host.
+- Two `<Platform>`s of one name given one element — two cells of a property [grouped in columns](React_trees_sortings_selection.md#columns), their refs merged on one node — are not told apart: the second takes the first's place. Give each its own element.
 - A component inside the container that the platform builds a view of without its being given [`custom = NULL`](DESIGN_statement.md#component-properties) — a [filter group](React_filters_and_toolbar.md#filter-groups) that filters by no object, moved in — is shown by nobody, and the console says so once, with the fix. A component whose [part](React_projection.md#parts) a view draws — a group's or a tree's filter box, filter controls or toolbar, or a group's filter group — is not such a component: the view gets that part.
 - The host has to be in the document. A host that is still outside the document once the render that created it is over releases the child: the view is then available for placement again, a `<Platform>` with the same name that IS in the page gets it, and the console reports the name of the child removed from the host. A host a portal appends in an effect is in the page by then and is placed as usual.
 - The node `<Platform>` renders holds the lsFusion view, so it must stay empty: give it a class or a style, never children.
@@ -197,17 +198,17 @@ The component names the property as its column entry is keyed, with its group, a
 ))}
 ```
 
-Pass the row object out of the projected data — a row key alone cannot be resolved back to a row. The same property may be placed once per row, and only once per row.
+Pass the row object out of the projected data — a row key alone cannot be resolved back to a row. Place the property once per row. For a property [grouped in columns](React_trees_sortings_selection.md#columns), place one editor per row and column with `<Platform name="o.quantity" row={row} column={column}/>` or `usePlatform("o.quantity", {row, column})`.
 
 What the author gets and what stays theirs:
 
 - The editor is the platform's, with everything that implies: editing, `READONLYIF`, `BACKGROUND` and the other per-cell options, all read for **that row**.
 - The property leaves the rows: it is a component now, so `row.quantity` is not there, and the controller has no member for it — the platform draws and edits the values. Its column entry stays, an ordinary one at `data.o.quantity` — `caption`, `image`, `footer`, `comment`, `type`, `hidden`, and its [layout](React_projection.md#column-layout) in the platform's grid — and `properties` lists it. Its editors are placed by the same [required name](React_projection.md#reserved-names), `o.quantity`. Declare a second, ordinary property if the value is also wanted as data.
-- The caption is not drawn in the row, and neither is the comment: the per-row editors draw none of their own. Like a placed child's caption, both are provided in the group's column node — `data.o.quantity.caption`, `data.o.quantity.comment` — so the component puts them where they belong, usually once, in a header. An action's column entry has no caption and no image: the platform displays them on the action's buttons.
-- A renderer exists for every row the group is currently showing, whether the component renders that row or not. A row scrolled out of view keeps its editor. The editor is removed only when the row is no longer in that set.
+- The caption is not drawn in the row, and neither is the comment: the per-row editors draw none of their own. Like a placed child's caption, both are provided in the group's column node — `data.o.quantity.caption`, `data.o.quantity.comment` — so the component puts them where they belong, usually once, in a header; of a property [grouped in columns](React_trees_sortings_selection.md#columns), each column's in its entry's `columns` — `data.o.quantity.columns[i].caption`. An action's column entry has no caption and no image: the platform displays them on the action's buttons.
+- A renderer exists for every row the group is currently showing — of a property grouped in columns, for every row and column of it —, whether the component renders that row or not. A row scrolled out of view keeps its editor. The editor is removed only when the row is no longer in that set, or its column is gone.
 - Its key (`CHANGEKEY`) is one for all the rows, as a grid column's is: pressed anywhere in the form, it opens the editor in the current row, while that row's editor is placed — the editor of a row the component does not render takes no key.
 
-Where no React custom container draws the group's rows, `NOCUSTOM` is simply the standard view: the platform's grid draws the property, without a custom render or editing function. A per-row editor cannot address a [property grouped in columns](React_projection.md#columns).
+Where no React custom container draws the group's rows, `NOCUSTOM` is simply the standard view: the platform's grid draws the property, without a custom render or editing function.
 
 ### Container extension with placed children {#extending-a-container-with-placed-children}
 
