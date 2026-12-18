@@ -102,17 +102,21 @@ Use bucketing for placing one group's rows into derived cells where only the mem
 
 A view that lays rows out in their own order — a sequence of cards, a scrolling list — can keep the page instead of reading all rows and change the page as the user scrolls, the way the standard table does.
 
-`useSeekOnScroll(controller.<group>)` returns a function that marks each row's element. The hook watches which of them are on screen as the view's own box scrolls — the nearest element that scrolls the rows, up to and including the element the view is drawn in — and follows the table's own rules:
+`useSeekOnScroll('<group>')` returns a function that marks each row's element. The hook watches which of them are on screen as the view's own box scrolls — the nearest element that scrolls the rows, up to and including the element the view is drawn in — and follows the table's own rules:
 
 - while the current record is on screen, scrolling changes nothing;
 - when it leaves the visible area, the row at that edge becomes current, which also requests the next page;
-- a current record moved from outside — a click, a programmatic seek — is scrolled into view instead;
-- on a page change the current row — whether the hook made it current or it was moved from outside — keeps its on-screen position, so the visible rows do not shift.
+- a current record moved from outside — a click, a programmatic seek, a `SEEK` in an action — is scrolled into view instead, as is a current row with no on-screen position to keep — one made current while the box did not scroll the rows yet, or one back after a filter that left no rows —, once the box scrolls them;
+- on a page change, or when the rows read come in another order, the current row — whether the hook made it current or it was moved from outside — keeps its on-screen position, as far as the box can scroll, so the visible rows do not shift — also when a filter has left the box too few rows to scroll and the rows come back;
+- when the box is resized while nothing scrolls it — a splitter, the window —, the current row is kept in view, and no other row is made current;
+- while the view is hidden — in a tab that is not selected, in a collapsed container — nothing is measured, and a current record moved meanwhile is scrolled into view as soon as the view is shown.
+
+The hook takes the group object SID as [`List`](#rendering-rows) does, throwing for a group whose rows this view does not draw; a view of a group's `CUSTOM` names no group, and the hook follows the group whose rows it is given. It moves the group's current row through the view's own controller, `controller.<group>`, and learns of every change of the group's rows and current record from the view's projection, so the rules hold whichever component draws the rows — the one that calls the hook, `List`, or a row component of the view's own.
 
 These rules hold under the same condition as the table's own, and meeting it is up to the developer: the page must hold more rows than the viewport can show — set `PAGESIZE` on the [`OBJECTS`](Object_blocks.md) block accordingly. The rows read then always extend a page beyond the current record, so it leaves the viewport before scrolling reaches the first or last loaded row.
 
 ```jsx
-const seekRef = useSeekOnScroll(controller.o, { enabled: follow });
+const seekRef = useSeekOnScroll('o', { enabled: follow });
 ...
 {data.o.list.map(row => <div key={row.key} ref={seekRef(row)}>...</div>)}
 ```
@@ -125,7 +129,9 @@ Options:
 - `settle` (`250` ms) is how long after a row comes on screen or leaves it, or the rows scroll, the rows on screen are measured and the view seeks — counted from the first of these, so the next page is read while the scroll goes on;
 - `onSeek(row)` is called for each issued seek.
 
-Only a change of `enabled` starts the tracking anew; the other options are read as they are when they are needed.
+Only a change of `enabled` or of the group starts the tracking anew; the other options are read as they are when they are needed.
+
+The function the hook returns is the same from one render to the next, so it can be passed to row components memoized at module level, or through `List`, without redrawing them.
 
 Use one `useSeekOnScroll` per scrolling element. The current row must be drawn, even by a view that draws only the rows in sight: a row says nothing of its place among the rows read, so the hook knows where the current record is only by its element.
 
@@ -133,7 +139,7 @@ The rows delivered for the new position replace `list`, and everything built fro
 
 The hook moves the scroll position of that box and switches off the browser's own scroll anchoring there, so it touches nothing outside the element the view is drawn in: everything there — a platform container, a box another view shares, the page, a portal's box — belongs to something else.
 
-Rows that scroll only in such an element leave the hook doing nothing at all — no seek, and no scroll into view of a current moved out of sight — and it says so once in the console. Give the rows a scrolling box of the view's own — a bounded height and `overflow: auto`.
+Rows that scroll only in such an element leave the hook doing nothing at all — no seek, and no scroll into view of a current moved out of sight — and it says so in the console, once each time it comes to that. Rows that are not taller than what shows them are not such rows: something outside has only moved the whole view out of sight — the page scrolled while the view's own box does not overflow yet —, and the hook says nothing. Give the rows a scrolling box of the view's own — a bounded height and `overflow: auto`.
 
 ### Image rendering {#image}
 
