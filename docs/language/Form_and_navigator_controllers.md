@@ -215,6 +215,8 @@ controller.form.changeProperty({property: 'i.qty', column: column.key}, items.ro
 controller.form.changeProperty({property: 'i.qty', column: column.objectValues}, 5);            // the same column, the current row
 ```
 
+If `INPUT` finds no matching object in the [filtered list](../paradigm/Primitive_input_INPUT.md#list) for the value passed to `changeProperty` or a member's `change`, the input is cancelled and the call's `Promise` rejects with `cancelled: true`.
+
 A group of a tree has no sortings, user filters or toolbar of its own: they are the tree's, named by the tree's name, each property in its sortings and conditions as `<group>.<property>`.
 
 The filter controls' commands go to the table's filter input, whoever draws the conditions and wherever the controls are, if anywhere; where the platform makes none — it draws the conditions, and its toolbar turns its filters off —, the apply and the reset go to the table's user filters themselves, and the add, with no row to add to, is refused. `changeFilterControlsVisible` works where the toolbar's button shows and hides the platform's controls.
@@ -276,11 +278,11 @@ controller.form.getValues('<group>.<property>', value[, {row, mode, count, colum
 
   | `mode` | result | `item.objects` | `item.key` |
   | --- | --- | --- | --- |
-  | `'objects'` (default) | the matching `OBJECTS` for the property — an object picker | a raw `objects` handle for that object | the [key of the group's objects](#row-identity-contract) |
+  | `'objects'` (default) | the rows of the property's group whose value matches — not the options of its change | a raw `objects` handle for that object | the [key of the group's objects](#row-identity-contract) |
   | `'values'` | the distinct values of the property | `null` (use `displayString` / `rawString`) | none |
   | `'change'` | the property's edit-time suggestions | depends on the property | none |
 
-  `'change'` reflects how the property is *edited* — a custom `INPUT` list, a `notNull` constraint, or a custom change action — rather than the distinct values already present. For a property that cannot be changed in this context (for example, a read-only property, or a calculated property without a change action) there are no such suggestions, and the `Promise` is rejected, whereas `'values'` still returns its distinct values. A property with a [selection](React_projection.md#select) and no change of its own given in the form is changed by its options, which its entry holds in `select.list` — all of them, but of one the platform draws as an input only those picked, as [the state](#state) says —: `'change'` is refused at the call there. A property whose value the platform shows as `*` characters ([`echoSymbols`](React_projection.md#option-list), a password) has no values looked up: every mode is refused at the call, as the platform's own editors suggest none.
+  `'change'` reflects how the property is *edited* — a custom `INPUT` list, a `notNull` constraint, or a custom change action — rather than the distinct values already present. For a property that cannot be changed in this context (for example, a read-only property, or a calculated property without a change action) there are no such suggestions, and the `Promise` is rejected, whereas `'values'` still returns its distinct values. A property with a [selection](React_projection.md#select) and no change of its own given in the form is changed by its options, which its entry holds in `select.list` — all of them, but of one the platform draws as an input only those picked, as [the state](#state) says —: `'change'` is refused at the call there, the change taking an option or the value to set. A property whose value the platform shows as `*` characters ([`echoSymbols`](React_projection.md#option-list), a password) has no values looked up: every mode is refused at the call, as the platform's own editors suggest none.
 
 - `count` — raises the number of items requested, for paging.
 - `column` — the required [column](React_trees_sortings_selection.md#columns) of a property grouped in columns. From the [form state](#state), pass its `key` or `objectValues`.
@@ -449,6 +451,8 @@ The server sends these only when it changes them itself, so after a failure set 
 
 `batch(fn)` returns the `Promise` of its one request, and a mutating member's call made in `fn` returns that same `Promise`, so a failure rejects one `Promise`, not one per call. A batch that makes no request resolves at once. On a closed form it is rejected with `Form is closed`, and `fn` is not run.
 
+If the server refuses a request in the batch, it still makes the others. The `Promise` rejects with an `Error` whose `refusals` array lists the refusals in order as `{batchIndex, message, cancelled}`. `batchIndex` is the zero-based index of the refused request among those sent together. One call can send several requests or none. The `Error` itself has the last refusal's `message` and `cancelled`. A change, a [server call](#calling-the-server) or a group's `paste` outside a batch that the server refuses has its refusals in `refusals` too: `batchIndex` is the index of the request among those a change sends — `0` for a change of one request —, and `null` for the others.
+
 `batch(fn)` sends several changes together. Each is a member's own call, as it is outside a batch:
 
 ```js
@@ -464,7 +468,7 @@ A property's `.change` behaves the same way in a batch and out of one, and the f
 
 | value | how it is passed |
 | --- | --- |
-| a primitive | For numeric types, a finite number or its string (`'21'`). `''` clears the value. The class determines how a fraction is stored (`1.25` becomes `1` for `INTEGER`). For other types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds and milliseconds (`'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — a `ZDATETIME`'s as its moment, with an offset of at most 18 hours (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a logical value as in [JSON](../paradigm/Structured_view.md#json-values) (`''` clears it), `null` to clear |
+| a primitive | For numeric types, a finite number or its string (`'21'`). `''` clears the value. The class determines how a fraction is stored (`1.25` becomes `1` for `INTEGER`). For other types, a string, a JS `Date` or the string a date input of the class has for its value (`'2026-11-15'`, `'10:30'`, `'2026-11-15T10:30'`), or that string with its seconds, and milliseconds (`'10:30:15'`, `'10:30:15.250'`, `'2026-11-15T10:30:15.250'`) — of a `DATETIME` its date alone too, the start of that day; a `ZDATETIME`'s in the form's time zone, its date alone too, or as its moment, with an offset of at most 18 hours (`'2026-11-15T07:30:15.250Z'`, `'2026-11-15T10:30:15.250+03:00'`) —, for `DATE` / `TIME` / `DATETIME` / `ZDATETIME`, a logical value as in [JSON](../paradigm/Structured_view.md#json-values) (`''` clears it), `null` to clear |
 | an interval, a `COLOR` | in the same string format [received by the view](React_projection.md#values): `<from>.<to>` with the bounds in milliseconds, `#rrggbb`. A value of any other shape is refused |
 | `JSON` | a JS object or array, serialized as JSON |
 | an object (FK value) | the target object's id — `row.objectValues.<object>` of its row, or an id-valued property on the form (e.g. `LONG(obj)`) — not a handle |
