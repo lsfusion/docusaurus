@@ -98,11 +98,13 @@ An explicit non-null object that cannot be resolved leaves the current object in
 
 - with none it runs the property's change event (for an action, the action) on the current object;
 - with one, the argument is the row, and the change event runs on it, when it is a data row or an `objects` handle, or when the property is an action drawn in an object group; anything else is the value, set for the current object;
-- with two, the first is the row and the second the value.
+- with two, the first is the row and the second the value. A `null` or `undefined` row is the current object.
 
 The value formats are the same as in the [form controller](Form_and_navigator_controllers.md#value-formats)'s `<group>.<property>.change`.
 
 A property that is not one of this group's columns is passed by `changeProperty` to the form, which resolves it by its name alone, the way a view names a property everywhere: `<group>.<property>` is a property of that group, an unqualified name one of the form level (the empty group) — a property of an object group is named with its group, a row passed or not, and a row passed with an unqualified name is a mistake. The value of a property shown as a [selection](React_projection.md#select) picks its options there, as `<group>.<property>.change` does, among the options the page has (an input that looks them up by the text typed has only those picked); it is refused in the rows a group's own list view draws — a grid, a tree, another view the group is shown as —, and in a panel for a row other than the current one, the options being on the page for the current row only. While the form does not show the property, the value is refused too. A property [grouped in columns](Form_and_navigator_controllers.md#across-containers) is passed with its column, `{property, column}`, as the form controller's `changeProperty` takes it, and a selection's value is refused in a column the form does not show.
+
+A column of this group is named by its field in the row. The name alone of a property grouped in columns changes the cell of the current column.
 
 For a column of this group, `changeProperty(property, object, value[, type[, index]])` also updates the list remembered by `diff`, if any:
 
@@ -188,7 +190,7 @@ The column getters that take an object use the current row if it is omitted or `
 
 #### Requests {#requests}
 
-The request `Promise` of a group change, view filter or batch resolves when the client finishes processing the server's answer, or immediately if there is no request to send. It rejects if the request fails or the form is closed (`Form is closed`).
+The request `Promise` of a group change, view filter or batch resolves when the client finishes processing the server's answer, or immediately if there is no request to send. It rejects if the request fails, the form is closed (`Form is closed`) or the change is not allowed (`cancelled: true`).
 
 Editing the form — `changeObject`, `changeProperty`, `batch` and the view filters — uses the ordinary edit mechanism without the access checks for server calls. The server calls of the form's controller, `controller.form`, require access checks ([Access checks](Form_and_navigator_controllers.md#access)).
 
