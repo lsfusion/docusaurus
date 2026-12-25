@@ -70,11 +70,11 @@ The first passed file is used to automatically determine a flat file format by i
 
 - `rootExpr`
 
-    [Expression](Expression.md) of a string class specifying the name of the element treated as the root on import. The source file is searched recursively for the first element (for **JSON** — key) with that name. Processing of nested records starts from the found element (for **JSON** — from the value of the found key). For **JSON**, if that value is an array, it is processed the same way as a [root-level array](../paradigm/Structured_view.md#value). If no element with the specified name is found, the import fails with an error. Only applicable for import from **JSON** and **XML**.
+    [Expression](Expression.md) of a string class specifying the name of the element treated as the root on import. The source file is searched recursively for the first element (for **JSON** — key) with that name. Processing of nested records starts from the found element (for **JSON** — from the value of the found key). For **JSON**, if that value is an array, it is processed the same way as a [root-level array](../paradigm/Structured_view.md#value). For **XML**, the name is specified without a namespace prefix: only the local name of a tag is compared with it, and no [namespaces](../paradigm/Structured_view.md#namespaces) are taken from `rootExpr`. If no element with the specified name is found, the import fails with an error. Only applicable for import from **JSON** and **XML**.
 
 - `ATTR`
 
-    A keyword that specifies that values should be read from the attributes of an element. If not specified, then reading happens from child elements. Only applicable for import from **XML**.
+    A keyword that specifies that values should be read from the attributes of an element. If not specified, then reading happens from child elements. Only applicable for import from **XML**, and not supported when importing a form: on a form, the [`ATTR`](Properties_and_actions_block.md#options) option is specified for the properties.
 
 - `separatorExpr`
 
@@ -127,7 +127,7 @@ The first passed file is used to automatically determine a flat file format by i
 
 - `memoExpr`
 
-    Expression whose value is used as the file with DBF MEMO data (external `.dbt` / `.fpt`). The value of the expression must be of a file class. Only applicable for import from **DBF**.
+    Expression whose value is used as the file with DBF MEMO data (external `.dbt` / `.fpt`). The value of the expression must be of a file class. Only applicable for import from **DBF**, and not supported when importing a form.
 
 - `actionOperator`
 

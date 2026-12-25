@@ -42,7 +42,7 @@ Because of the grammar nature, the option for specifying import/export name of t
 Unlike property names on the form, property export/import names (`EXTID`) of different properties can be equal if these properties are located in different nodes of the hierarchy (i.e., different groups of objects/properties). The same applies to export/import names of object groups and property groups.
 :::
 
-`EXTID` can have specialized postfixes:
+A property's `EXTID` can have specialized postfixes. A postfix affects only how the value is exported and is not part of the name: in the file the name is without it, both on export and on import. A postfix is recognized only in its own format: in the other formats, and in a property that builds JSON from a form, it stays part of the name.
 -   ':escapeInnerJSON'
     This postfix disables the [embedding of JSON values](#innerjson): the property value is exported as a string even if it is itself JSON.
     Example:
@@ -53,6 +53,17 @@ Unlike property names on the form, property export/import names (`EXTID`) of dif
     ```
     ```json
     {"c1":["0-9"],"c2":"[0-9]"}
+    ```
+-   ':escapeInnerXML'
+    This postfix disables the [embedding of XML values](#innerxml): the property value is exported as text even if it is itself XML.
+    Example:
+    ```lsf
+    boldText 'Text' () = '<b>1</b>';
+    FORM exportText
+    PROPERTIES() c1 = boldText EXTID 'c1', c2 = boldText EXTID 'c2:escapeInnerXML';
+    ```
+    ```xml
+    <exportText><c1><b>1</b></c1><c2>&lt;b&gt;1&lt;/b&gt;</c2></exportText>
     ```
 
 ### Hierarchical view {#hierarchy}
@@ -131,13 +142,19 @@ XML of the object group ::=
 
 When exporting to JSON, a string property value that is itself JSON (starts and ends with a square or curly bracket), for example a value of the `JSON` or `JSONTEXT` class, is embedded into the result as a nested object or array rather than as a string. If such a value cannot be parsed as JSON, it is exported as a plain string. The parsing is lenient: unquoted tokens are accepted, and text after the first parsed value is discarded, so a string value that merely resembles JSON (for example, `'[AA] [BB]'`) is embedded in altered form (`["AA"]`). The embedding can be disabled for an individual property with the ':escapeInnerJSON' postfix in the [export name](#extid). For string values that may begin with a bracket it should be disabled explicitly. When importing from JSON, conversely, if a nested object or array corresponds to a property in the imported document, its text representation is written to the property. A property that builds JSON from a form does not parse strings: in it a string value is always written as a string, and only a value of the `JSON` or `JSONTEXT` class becomes a nested object or array.
 
+<a className="lsdoc-anchor" id="innerxml"/>
+
+When exporting to XML, a string property value that itself contains XML tags, for example a value of the `XML` class, is embedded into the tag of the property as nested tags rather than as text. The value does not have to have a single root tag: it can consist of several tags and of text between them. If such a value cannot be parsed as the content of a tag, for example a `STRING` value that starts with an XML declaration (`<?xml ... ?>`), it is exported as plain text, with its special characters escaped (`&lt;` instead of `<`). The embedding can be disabled for an individual property with the ':escapeInnerXML' postfix in the [export name](#extid). When importing from XML, conversely, if the tag of a property contains nested tags, the text representation of the whole content of the tag is written to the property.
+
 When exporting/importing to XML, the special `ATTR` option can be specified for a property on the form. Thus, when exporting/importing that property, its value will be stored not in a separate tag, but in the attribute of the parent tag:
 
 ```
 <parent tag ... property name on the form = "property value" ...>
 ```
 
-When importing from XML, the name of the uppermost tag (in the rule) is ignored (according to the XML specification, there should be only one such tag).
+A value stored in an attribute is always exported as text.
+
+When importing from XML, the name of the uppermost tag (in the rule) is ignored (according to the XML specification, there should be only one such tag). However, the [namespaces](#namespaces) declared in the export/import name of the form (`FORMEXTID`) apply to the attributes of this tag and to the tags and attributes inside it.
 
 On import, the file is matched against this hierarchy by names: the value of each property, property group, or object group is read from the element under its [export/import name](#extid). Elements of the file that do not correspond to any name in the hierarchy are ignored. The reverse situation raises no error or warning either: an object group or property group with no matching element imports nothing (its entire subtree is skipped), while a property whose own element is missing from an imported record — with its parent element present — is imported as `NULL`. In particular, when importing from JSON, the records of an object group are read only from an array under a key equal to that group's export/import name. A root-level array is converted to `{ "value" : [ ... ] }` (see [Predefined value](#value)) and is therefore read only by an object group with the export/import name `value`.
 
@@ -213,7 +230,7 @@ When importing/exporting XML, if the property is named `value`, then the value o
 
 When importing XML, if the object group is named `value`, then all tags are read (with any name).
 
-### XML namespaces
+### XML namespaces {#namespaces}
 
 Unlike other formats, XML supports the concept of namespaces for tags and attributes.
 
@@ -232,7 +249,7 @@ It is not possible to specify the property name described above (for example, `h
 
 If a namespace must be declared in a tag, but the tag itself should not belong to it, you must add a property marked `ATTR` and named `xmlns:namespace` to the export. It is assumed that the value of this property will contain the URI of the declared namespace.
 
-Working with namespaces is similar when importing properties, as well as when working with object groups/property groups.
+Working with namespaces is similar when importing properties, as well as when working with object groups/property groups. On import, a namespace for which no URI is specified, as well as the default namespace of a tag specified without a prefix, is first looked up in the export/import names of the form and of the groups that contain the tag or attribute, and only then in the declarations of the imported file.
 
 ### Flat view {#flat}
 
