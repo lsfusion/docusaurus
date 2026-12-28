@@ -59,9 +59,9 @@ Declare three parameters in the parent template for each subreport. The `<subrep
 
 ### Properties in columns {#columns}
 
-In a text field for a property with the [`COLUMNS` option](Properties_and_actions_block.md#options), write the field reference without an index. The platform appends the zero-based column index in the expressions of the [field copies](../paradigm/Report_design.md#columns). For example, it converts `$F{price}` to `$F{price[0]}`, `$F{price[1]}`, and so on.
+In a text field or an image for a property with the [`COLUMNS` option](Properties_and_actions_block.md#options), write the field reference without an index. The platform appends the zero-based column index in the expressions of the [element's copies](../paradigm/Report_design.md#columns). For example, it converts `$F{price}` to `$F{price[0]}`, `$F{price[1]}`, and so on.
 
-To lay out several text fields as a block, set the same `key` on their `reportElement` elements. For example, set `key="prices"` on text fields that show `$F{price.header}` and `$F{price}` in the same band.
+To lay out several text fields and images as a block, set the same `key` on their `reportElement` elements. For example, set `key="prices"` on text fields that show `$F{price.header}` and `$F{price}` in the same band.
 
 ### Additional fields {#auxiliary-fields}
 
@@ -81,6 +81,8 @@ The automatic design declares the `<field name>.showif` field for a property wit
 
 For the [visibility rule for removing text fields](../paradigm/Report_design.md#showif) to match a text field, write its text field expression as exactly `$F{<field name>}`.
 
+The `lsfusion.row` property, a `property` in the `reportElement` of an element, limits this rule: it applies separately to the elements with each value of the property, in all the bands, and to all the elements without it. In a saved automatic design, for the object groups whose properties take several rows, the captions, values and footers of a row have the name of the row in it, and the row separators have `separator`.
+
 ### Fonts {#fonts}
 
 In PDF, a font that is not in the platform, the project, or the operating system is replaced by the font specified in the `pdfFontName` attribute, by default `DejaVu Sans`. This attribute must name a font that is found there too, a standard PDF font such as `Helvetica`, or the path to a font file; otherwise, printing fails with an error.
@@ -96,12 +98,12 @@ When the document is exported to [XLS or XLSX](../paradigm/Report_design.md#xls)
 
 While the `jasperReportsIgnorePageMargins` [working parameter](../paradigm/Print_view.md#generation) is on (the default), the empty edges of the page, its margins included, add no columns or rows.
 
-The copies of a [property in columns](#columns) are laid out like any other elements. They are [added to the band](../paradigm/Report_design.md#columns) after all its other elements, so a copy that overlaps an element of the template is written instead of it. Of two overlapping copies, the one added later is written. A copy inside which no edge of another element falls takes one column, by default as wide as the copy.
+The copies of a [property in columns](#columns) are laid out like any other elements. They are [added to the band or its element group](../paradigm/Report_design.md#columns) after all the other elements there, so a copy is written instead of any element of the template it overlaps, except one that comes after the copy's element group in the band. Of two overlapping copies, the one added later is written. A copy inside which no edge of another element falls takes one column, by default as wide as the copy.
 
 The template can set the following JasperReports properties in the `property` elements of `reportElement` or of `jasperReport`:
 
 | JasperReports property | Set on | Effect |
 |---|---|---|
-| `net.sf.jasperreports.export.xls.column.width` | an element | The width of the column where the element starts, in the same units as the width of the elements. If several elements starting in one column set it, the largest value is used. The copies of a text field keep its properties, so the width applies to the columns of all of them. Which part of the text is kept still depends on the size of the element, not of the column. |
+| `net.sf.jasperreports.export.xls.column.width` | an element | The width of the column where the element starts, in the same units as the width of the elements. If several elements starting in one column set it, the largest value is used. The copies of a text field or an image keep its properties, so the width applies to the columns of all of them. Which part of the text is kept still depends on the size of the element, not of the column. |
 | `net.sf.jasperreports.print.keep.full.text` | a text field, a `staticText` or `jasperReport` | `true` writes the whole text to the cell, including the part that does not fit the element. |
-| `net.sf.jasperreports.export.xls.auto.filter` | an element | `Start` marks the cell where the element starts as the first cell of the sheet's autofilter, `End` as the last one. If several cells get the same mark, the last of them, row by row, is used: `End` on a field of the `detail` band marks its last cell, and on a text field of a property in columns, the cell of its last copy. With only one of the two marks, the autofilter covers that cell alone. |
+| `net.sf.jasperreports.export.xls.auto.filter` | an element | `Start` marks the cell where the element starts as the first cell of the sheet's autofilter, `End` as the last one. If several cells get the same mark, the last of them, row by row, is used: `End` on a field of the `detail` band marks its last cell, and on a text field or an image of a property in columns, the cell of its last copy. With only one of the two marks, the autofilter covers that cell alone. |
