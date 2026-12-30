@@ -193,6 +193,14 @@ annotationSetting
 
         Turn the [value completion list](../paradigm/Interactive_view.md#async) built from the values of the annotated property on (`@@inputlist`) or off (`@@noinputlist`): the list of its existing values that is read from the database as the user types, offered in the editor of the property itself when its value is of a string class and in the value field of a filter by this property. Without an annotation the list is offered when the estimated number of rows to read is below the working parameter `asyncValuesMaxReadDataCompletionCount`, except for properties of the text, JSON and XML classes, which get it only with `@@inputlist`. The annotations do not affect the choice of a linked object offered for a composition through a link (a composition of `name[Item]` with `item[Line]`): that list consists of the objects of the class, not of the values of the property.
 
+    - `@@api`
+
+        When `enableAPI=0`, allows an authenticated user to [change the property through the controller](Form_and_navigator_controllers.md#calling-the-server) of a form or of the navigator, unless the user's roles forbid it by the `View` or `Change` [status](../paradigm/Security_policy.md). A user who can run code in the [interpreter](../paradigm/Interpreter.md) needs no annotation.
+
+    - `@@nopolicy`
+
+        Together with `@@api`, opens the change whatever the user's roles forbid. It opens nothing without `@@api`, and to the property shown on a form the statuses apply as usual.
+
     - `@@deprecated`
     - `@@deprecated(since)`
     - `@@deprecated(since, message)`
