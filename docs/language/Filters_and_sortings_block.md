@@ -23,7 +23,7 @@ USER | FIXED
 
 The fixed filters block adds filters that will be automatically applied when any form data is read (a filter of the `USER` type is instead shown to the user as a condition row and applied once its value is entered). One block can list an arbitrary number of filters separated by a comma.
 
-Each filter is defined with an [expression](Expression.md) that defines the filtering condition. In all expressions you can use the names of the objects already declared on the form as parameters. An object of the form on its own cannot be a filter: the platform reports an error for it.
+Each filter is defined with an [expression](Expression.md) that defines the filtering condition. In all expressions you can use the names of the objects already declared on the form as parameters. An object of the form on its own cannot be a filter, and neither can a condition that uses no object of the form, as `allowed()`: the platform reports an error for them. To filter an object group by such a condition, add an object of the group: `allowed() AND o IS Order`.
 
 A user filter for a property being added to the form can also be defined with the `FILTER` option in the [property and action block](Properties_and_actions_block.md).
 
@@ -41,7 +41,7 @@ A user filter for a property being added to the form can also be defined with th
 
     Keywords defining the filter type:
     `FIXED` is a fixed filter (default);
-    `USER` is a [user filter](../paradigm/Interactive_view.md#userfilters): the condition row of the property is shown as soon as the form opens if its `FILTER` component and every container holding it remain in the form design. The expression must be the [name of a property on the form](Properties_and_actions_block.md#name), so the property must be added to the form in advance.
+    `USER` is a [user filter](../paradigm/Interactive_view.md#userfilters): the condition row of the property is shown as soon as the form opens if its `FILTER` component and every container holding it remain in the form design. The expression must be the [name of a property on the form](Properties_and_actions_block.md#name), so the property must be added to the form in advance, and it must be drawn in an object group: that is the group whose rows the filter selects.
 
 ### Examples
 
@@ -201,6 +201,8 @@ An order block adds sorts to the form that will be automatically applied when an
 For each object group, user sorts are applied before fixed sorts, wherever they are written. Sorts of the same type written in one block are applied in the order in which they are written. A sort the form already has, given again with the same type, takes the direction given last and keeps its place, or goes to the beginning with `FIRST`.
 
 After all the sorts, the object collections of a group are ordered by the objects of the group (see [orderings](../paradigm/Form_structure.md#sort)), so an object of the group does not need to be listed as the last sort to make the order unique.
+
+A sort has to use at least one object of the form: the value of a property or an expression that uses none is the same for all the rows, so such a sort is rejected.
 
 A sort for a property being added to the form can also be defined with the `ORDER` option in the [property and action block](Properties_and_actions_block.md).
 
