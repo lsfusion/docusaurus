@@ -131,7 +131,8 @@ projection has no name for, on one whose integration SID its group has twice, wh
 which is not something a form is filtered by. The console says which and why.
 
 Passing `data.<group>.filters` back through the array form therefore leaves those conditions where they are, as changing
-ONE condition never changes the conditions on other properties.
+ONE condition never changes the conditions on other properties. Only a condition on a column a `SHOWIF` has hidden
+since is [left out](../paradigm/Form_design.md#hidden).
 
 #### Refused conditions {#refused-conditions}
 
@@ -176,7 +177,8 @@ above.
 A property grouped in columns appears once in `filterProperties` and has `columns` in place of `caption`: its
 [columns](React_trees_sortings_selection.md#columns) in the platform's order, those its `SHOWIF` hides too, as the
 platform's filter panel offers them. Each has the `key`, `objectValues` and `objects` handle of the entry's column and
-its `caption`, so it can be passed as a condition's `column`.
+its `caption`, so it can be passed as a condition's `column`. A condition on a hidden one is
+[left out](../paradigm/Form_design.md#hidden).
 
 `filterProperties` is replaced when the table's columns a condition can be on, or their captions, change, whoever draws
 the rows. A property the table has no column of — a panel property, or one a group's React `CUSTOM` is not given because
@@ -515,7 +517,8 @@ export function MeetingList({data, controller}) {
 A change through the controller is sent at once, as the group's whole list, and `viewFilters` shows it straight away,
 before the rows filtered by it come back. The server does not report view filters, so `viewFilters` is what a call
 stated last: it is rebuilt only by one, keeping its identity across renders otherwise, and after a request that failed
-it still lists what that request stated — state the list again where it matters. No page size goes with them: the
+it still lists what that request stated, as it does a condition [left out](../paradigm/Form_design.md#hidden) because a
+`SHOWIF` hides its column — state the list again where it matters. No page size goes with them: the
 group's stays as the form gives it (`PAGESIZE`).
 
 The view filters are the view's that draws the rows. Another container states them through the form's controller,
@@ -553,7 +556,7 @@ it on the node, no members, no names taken.
 | `updatePending` | `update()` | retrieves the changes the server defers while the update is manual | the update |
 | `filterControlsVisible` | `filterControlsVisible.change(shown)` | whether the platform's filter controls are shown — the buttons of its FILTERCONTROLS and the condition editors of its FILTERS panel and of the property filters' rows it draws; shown on a panel with no conditions, with one to fill in | the filter button |
 | `listView`, `listViews` | `listView.change(name)` | the rows of the platform's table shown in another view type, one of `listViews`: `grid`, `pivot`, and `custom`, `map` or `calendar` where the group has one | the view type switch |
-| | `getStatistics(type[, property[, column]])` | the [statistics](#column-statistics) of the group's rows — of the marked ones only, where the user has marked any, as the platform counts them —, as a `Promise` of the server's answer, a request as `getValues` is: those `type` names — `'count'` the number of the rows, `'sum'` the sum of a column of them, `'all'` all the statistics of the column; the column, `property`, a property of the group named as a [sorting](React_trees_sortings_selection.md#orders) names one — for `'sum'` a number property, for `'all'` one of any class, none for `'count'`. For `'sum'` or `'all'` on a property grouped in columns, also pass the [`column`](React_trees_sortings_selection.md#columns) argument | the count, the sum and the statistics — of the grid's current column; the call names its column itself, the view's current one or any other |
+| | `getStatistics(type[, property[, column]])` | the [statistics](#column-statistics) of the group's rows — of the marked ones only, where the user has marked any, as the platform counts them —, as a `Promise` of the server's answer, a request as `getValues` is: those `type` names — `'count'` the number of the rows, `'sum'` the sum of a column of them, `'all'` all the statistics of the column; the column, `property`, a property of the group named as a [sorting](React_trees_sortings_selection.md#orders) names one — for `'sum'` a number property, for `'all'` one of any class, none for `'count'`. For `'sum'` or `'all'` on a property grouped in columns, also pass the [`column`](React_trees_sortings_selection.md#columns) argument | the count, the sum and the statistics — of the grid's current column; the call names its column itself, the view's current one or any other that no `SHOWIF` hides |
 | | `export()` | the group's rows exported to Excel, the server's report of them | the export — which on a pivot exports the pivot |
 
 What the buttons act on is the platform's: `filterControlsVisible` shows and hides the PLATFORM's filter controls — its
